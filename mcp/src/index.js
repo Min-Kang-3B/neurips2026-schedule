@@ -76,7 +76,7 @@ function paperOut(p, ev, env, wish, withAbstract) {
         if (d.or) o.openreview_reviews = { decision: d.or.decision, area: d.or.area, ratings: d.or.ratings, avg: d.or.avg, std: d.or.std, confidence: d.or.conf, subscores: d.or.sub, rebuttals: d.or.n_rebuttal };
         if (d.rs) o.review_summary_ko = d.rs;
         if (d.ps) o.poster_summary = d.ps;
-        if (d.img) o.poster_image = POSTER_BASE + p.id + '.webp';
+        if (d.img) o.poster_image = POSTER_BASE + (d.img === 1 ? p.id : d.img) + '.webp';
         o.note = 'review_summary_ko and poster_summary are AI-generated from public OpenReview reviews and the poster image; verify numbers on the poster.';
       } catch (e) { /* ignore bad row */ }
     }

@@ -555,3 +555,29 @@ footer a { color: var(--text2); }
 .ins-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0; }
 .ins-cols ul { margin: 4px 0 0 18px; }
 @media (max-width: 600px) { .ins-cols { grid-template-columns: 1fr; } }
+
+/* insights tab */
+.is-nav { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 6px 0; }
+.is-sec { scroll-margin-top: 56px; border-top: 1px solid var(--line, var(--surface2)); padding-top: 14px; }
+.is-sec h3 { margin: 0 0 4px; font-size: 17px; font-weight: 800; }
+.is-sec h4 { margin: 16px 0 6px; font-size: 14px; font-weight: 700; }
+.is-hist { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; height: 150px; align-items: end; margin-top: 8px; }
+.is-hcol { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 2px; }
+.is-hcol i { display: block; width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; }
+.is-hn { font-size: 10px; color: var(--text2); font-variant-numeric: tabular-nums; }
+.is-hl { font-size: 11px; color: var(--text2); }
+.is-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.is-card { background: var(--surface2); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.is-k { font-size: 13px; font-weight: 700; }
+.is-big { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.is-small { font-size: 11px; color: var(--text2); }
+.is-tbl { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.is-tbl th, .is-tbl td { padding: 5px 6px; text-align: right; border-bottom: 1px solid var(--surface2); }
+.is-tbl th:first-child, .is-tbl td:first-child { text-align: left; }
+.is-tbl th { font-size: 12px; color: var(--text2); font-weight: 600; }
+.is-aname { font-size: 13px; }
+.is-abar { display: block; margin-top: 3px; height: 5px; max-width: 220px; }
+.is-seg { margin-bottom: 6px; }
+.ib-static { cursor: default; }
+.is-list { display: flex; flex-direction: column; }
+@media (max-width: 560px) { .is-cards { grid-template-columns: 1fr; } .is-tbl { font-size: 12px; } .is-tbl th, .is-tbl td { padding: 4px 3px; } }

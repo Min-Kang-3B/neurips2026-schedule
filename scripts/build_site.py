@@ -33,6 +33,22 @@ or_stats = load('or_stats.json')
 sum_or = load('sum_orsum.json')
 sum_poster = load('sum_poster.json')
 poster_ids = set(f[:-5] for f in os.listdir('posters_site')) if os.path.isdir('posters_site') else set()
+poster_src = {pid: pid for pid in poster_ids}
+# The same paper can appear under two ids (oral entry + poster entry, or two venues);
+# OpenReview stats / summaries / poster images were keyed to just one of them -> share across twins.
+_twins = {}
+for _pid, _p in papers_main.items():
+    _m = re.search(r'id=([\w-]+)', _p.get('link') or '')
+    _twins.setdefault(_m.group(1) if _m else 't:' + (_p.get('title') or _pid).lower(), []).append(_pid)
+for _g in _twins.values():
+    if len(_g) < 2:
+        continue
+    for _src in (or_stats, sum_or, sum_poster, poster_src):
+        _have = next((x for x in _g if x in _src), None)
+        if _have:
+            for x in _g:
+                _src.setdefault(x, _src[_have])
+poster_ids = set(poster_src)
 details = {}
 for line in open('details.jsonl'):
     try:
@@ -327,7 +343,7 @@ for pid in papers_main:
     if sp:
         rec['ps'] = sp
     if pid in poster_ids:
-        rec['img'] = 1
+        rec['img'] = 1 if poster_src[pid] == pid else poster_src[pid]
     json.dump(rec, open(os.path.join(ins_dir, pid + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     n_ins += 1
 print('insight files', n_ins, '| posters', len(poster_ids), '| review stats', len(or_stats))

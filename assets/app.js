@@ -35,6 +35,16 @@
       local_time: '현지 시각', oral_pending: 'NeurIPS가 아직 오럴 세션별 논문 배정을 공개하지 않았습니다. 이 개최지의 오럴 논문 전체를 표시합니다.',
       poster_at: '포스터', all_locs: '전체 개최지',
       view_schedule: '📅 일정', view_search: '🔍 논문 검색',
+      view_insights: '📊 인사이트',
+      i_title: '리뷰·포스터 인사이트', i_desc: '본회의 논문 {n}편의 공개 OpenReview 점수(1–6)와 포스터 {m}편의 AI 요약을 모았습니다.',
+      i_note: '점수는 최종(리버틀 후) 리뷰 기준입니다. 같은 기관의 다른 표기는 따로 셉니다. 데이터셋은 포스터 AI 요약에서 추출해 누락·오류가 있을 수 있습니다.',
+      i_dist: '점수 분포', i_kinds: '발표 형식별 점수', i_sub: '세부 점수(1–4)', i_areas: '분야별', i_contro: '의견이 갈린 논문',
+      i_contro_d: '리뷰어 점수 편차가 가장 큰 논문', i_top: '최고 점수 논문', i_under: '점수는 낮지만 오럴·스포트라이트',
+      i_under_d: '평균 점수가 낮은데도 상위 발표로 뽑힌 논문', i_inst: '기관별 (15편 이상)', i_ds: '포스터에 많이 나온 데이터셋·벤치마크',
+      i_papers: '편', i_mean: '평균', i_med: '중앙값', i_hi: '오럴+스포트', i_conf: '확신도', i_std: '평균 편차',
+      i_rev: '리버틀 후 점수를 고친 리뷰가 있는 논문 {n}편({p}%)', i_more: '더 보기', i_loading: '불러오는 중…',
+      k_oral: '🎓 오럴', k_spot: '✨ 스포트라이트', k_poster: '포스터',
+      sub_quality: '품질', sub_clarity: '명확성', sub_significance: '중요도', sub_originality: '독창성',
       s_title: '논문 검색', s_desc: '본회의·워크숍 논문 {n}편을 제목·저자·기관으로, 또는 의미로 찾습니다.',
       s_ph: '주제, 제목, 저자, 기관을 입력하거나 초록을 붙여넣으세요', s_go: '검색',
       s_mode_kw: '키워드', s_mode_sem: '🧠 의미 검색',
@@ -85,6 +95,16 @@
       local_time: 'local time', oral_pending: 'NeurIPS has not yet published which orals go in which oral session. Showing every oral at this venue.',
       poster_at: 'Poster', all_locs: 'All venues',
       view_schedule: '📅 Schedule', view_search: '🔍 Paper search',
+      view_insights: '📊 Insights',
+      i_title: 'Review & poster insights', i_desc: 'Public OpenReview scores (1–6) for {n} main-track papers and AI summaries of {m} posters.',
+      i_note: 'Scores are final (post-rebuttal) reviews. Institution name variants are counted separately. Datasets come from AI poster summaries and may be incomplete.',
+      i_dist: 'Score distribution', i_kinds: 'By presentation type', i_sub: 'Sub-scores (1–4)', i_areas: 'By area', i_contro: 'Most controversial',
+      i_contro_d: 'Largest spread between reviewer scores', i_top: 'Top-rated papers', i_under: 'Low scores, still oral/spotlight',
+      i_under_d: 'Lowest average scores among orals and spotlights', i_inst: 'By institution (15+ papers)', i_ds: 'Datasets & benchmarks on posters',
+      i_papers: 'papers', i_mean: 'mean', i_med: 'median', i_hi: 'oral+spot', i_conf: 'confidence', i_std: 'avg spread',
+      i_rev: '{n} papers ({p}%) have a review whose score was revised after rebuttal', i_more: 'Show more', i_loading: 'Loading…',
+      k_oral: '🎓 Oral', k_spot: '✨ Spotlight', k_poster: 'Poster',
+      sub_quality: 'quality', sub_clarity: 'clarity', sub_significance: 'significance', sub_originality: 'originality',
       s_title: 'Paper search', s_desc: 'Find any of the {n} main-track and workshop papers by title, author, institution — or by meaning.',
       s_ph: 'Type a topic, title, author or institution — or paste an abstract', s_go: 'Search',
       s_mode_kw: 'Keyword', s_mode_sem: '🧠 Semantic',
@@ -267,7 +287,7 @@
     lang: params.get('lang') || localStorage.getItem('nips_lang') || 'en',
     loc: params.get('loc') || localStorage.getItem('nips_loc') || 'sydney',
     day: null,
-    view: /^(search|week)$/.test(params.get('view')) ? params.get('view') : (/^(search|week)$/.test(localStorage.getItem('nips_view')) && !params.get('day') && !params.get('open') ? localStorage.getItem('nips_view') : 'schedule'),
+    view: /^(search|week|insights)$/.test(params.get('view')) ? params.get('view') : (/^(search|week|insights)$/.test(localStorage.getItem('nips_view')) && !params.get('day') && !params.get('open') ? localStorage.getItem('nips_view') : 'schedule'),
     tz: params.get('tz') || localStorage.getItem('nips_tz') || 'local',
     chip: 'all',
     q: '',
@@ -430,6 +450,13 @@
       app.appendChild(renderFooter());
       return;
     }
+    if (state.view === 'insights') {
+      var im = h('main', { class: 'timeline search-view', id: 'timeline' });
+      app.appendChild(im);
+      renderInsightsView(im);
+      app.appendChild(renderFooter());
+      return;
+    }
     if (state.view === 'week') {
       app.appendChild(renderLocTabs(true));
       var wm = h('main', { class: 'timeline week-view', id: 'timeline' });
@@ -498,7 +525,8 @@
     return h('div', { class: 'viewnav-wrap' }, [h('nav', { class: 'viewnav' }, [
       h('button', { class: state.view === 'schedule' ? 'on' : '', onclick: function () { if (state.view !== 'schedule') setView('schedule'); } }, [t('view_schedule')]),
       h('button', { class: state.view === 'week' ? 'on' : '', onclick: function () { if (state.view !== 'week') setView('week'); } }, [t('view_week')]),
-      h('button', { class: state.view === 'search' ? 'on' : '', onclick: function () { if (state.view !== 'search') setView('search'); } }, [t('view_search')])
+      h('button', { class: state.view === 'search' ? 'on' : '', onclick: function () { if (state.view !== 'search') setView('search'); } }, [t('view_search')]),
+      h('button', { class: state.view === 'insights' ? 'on' : '', onclick: function () { if (state.view !== 'insights') setView('insights'); } }, [t('view_insights')])
     ])]);
   }
 
@@ -1318,7 +1346,7 @@
       if (d.img || ps) {
         var sec = h('div', { class: 'ins-sec' }, [h('div', { class: 'ins-h' }, ['🖼 ' + t('ins_poster')])]);
         if (d.img) {
-          var src = POSTER_BASE + p.id + '.webp';
+          var src = POSTER_BASE + (d.img === 1 ? p.id : d.img) + '.webp';
           sec.appendChild(h('a', { href: src, target: '_blank', rel: 'noopener', class: 'ins-img', onclick: function (e) { e.stopPropagation(); } }, [
             h('img', { src: src, loading: 'lazy', alt: 'poster' })
           ]));
@@ -1647,6 +1675,148 @@
     if (SX.q && !SX.results) runSearch(view);
     else if (SX.results) drawResults(view);
     setTimeout(function () { if (!SX.q) ta.focus(); }, 0);
+  }
+
+  // ---------------- insights tab ----------------
+  var INS = null;
+  var AREA_KO = { LLMs: 'LLM', computer_vision: '컴퓨터 비전', theory: '이론', RL: '강화학습', deep_learning: '딥러닝',
+    sociotechnical_ai: '사회기술적 AI', general_ml: '일반 ML', probabilistic_methods: '확률적 방법', ai_4_physical_sciences: '물리과학용 AI',
+    ai_4_health: '헬스케어 AI', optimization: '최적화', robotics: '로보틱스', neuroscience: '신경과학', generalization: '일반화',
+    AI_network_science: '네트워크 과학', data_centric_ai: '데이터 중심 AI', sysml_infrastructure: '시스템·인프라', ai_4_social_sciences: '사회과학용 AI',
+    other: '기타', human_interaction: '인간-AI 상호작용', ai_4_creatives: '창작용 AI', ai_4_sustainability: '지속가능성 AI' };
+  var AREA_EN = { LLMs: 'LLMs', computer_vision: 'Computer vision', RL: 'Reinforcement learning', AI_network_science: 'Network science',
+    sysml_infrastructure: 'Systems & infra', ai_4_physical_sciences: 'AI for physical sciences', ai_4_health: 'AI for health',
+    ai_4_social_sciences: 'AI for social sciences', ai_4_creatives: 'AI for creatives', ai_4_sustainability: 'AI for sustainability',
+    sociotechnical_ai: 'Sociotechnical AI', general_ml: 'General ML', data_centric_ai: 'Data-centric AI', human_interaction: 'Human-AI interaction' };
+  function areaName(a) {
+    if (state.lang === 'ko' && AREA_KO[a]) return AREA_KO[a];
+    if (AREA_EN[a]) return AREA_EN[a];
+    var x = a.replace(/_/g, ' '); return x.charAt(0).toUpperCase() + x.slice(1);
+  }
+  function barRow(label, val, max, right, cls) {
+    return h('div', { class: 'instbar ib-static' }, [
+      h('span', { class: 'ib-name', title: label }, [label]),
+      h('span', { class: 'ib-bar' }, [h('i', { class: cls || '', style: 'width:' + Math.max(3, Math.round(val / max * 100)) + '%' })]),
+      h('span', { class: 'ib-n' }, [right])
+    ]);
+  }
+  function insSec(title, desc, kids) {
+    return h('section', { class: 'is-sec' }, [h('h3', null, [title]), desc ? h('p', { class: 's-desc' }, [desc]) : null].concat(kids));
+  }
+  function histEl(hist, bins) {
+    var mx = Math.max.apply(null, hist);
+    return h('div', { class: 'is-hist' }, hist.map(function (c, i) {
+      return h('div', { class: 'is-hcol', title: bins[i] + '–' + bins[i + 1] + ': ' + c }, [
+        h('span', { class: 'is-hn' }, [c ? c.toLocaleString() : '']),
+        h('i', { style: 'height:' + (c ? Math.max(2, Math.round(c / mx * 100)) : 0) + '%' }),
+        h('span', { class: 'is-hl' }, [String(bins[i])])
+      ]);
+    }));
+  }
+  function insPaperList(items, ctxFn) {
+    var box = h('div', { class: 'is-list' }, [h('div', { class: 'prog-note' }, [t('i_loading')])]);
+    var lim = 10;
+    loadIndex().then(function (idx) {
+      var byId = {}, byTitle = {};
+      idx.rows.forEach(function (r) { byId[r[0]] = r; if (!r[7] && r[2]) byTitle[r[2].toLowerCase()] = r; });  // same paper can carry another venue's id
+      function draw() {
+        box.innerHTML = '';
+        items.slice(0, lim).forEach(function (x) {
+          var r = byId[x.id] || byTitle[x.t]; if (!r) return;
+          var hit = EV_INDEX[r[1]];
+          var p = { id: r[0], en: r[2], ko: r[3], authors: r[4], inst: r[5], tag: r[6], rv: x.avg };
+          box.appendChild(renderPaperItem(p, { sid: r[1], ref: hit ? papersRef(hit.ev) : null,
+            ctx: ctxFn(x) + (hit ? ' · ' + hitCtx(r) : '') }));
+        });
+        if (items.length > lim) box.appendChild(h('button', { class: 'load-all', onclick: function () { lim += 10; draw(); } },
+          [t('i_more') + ' (' + lim + ' / ' + items.length + ')']));
+      }
+      draw();
+    });
+    return box;
+  }
+  function renderInsightsView(main) {
+    var view = h('div', { class: 'sv is-view' });
+    main.appendChild(view);
+    if (!INS) {
+      view.appendChild(h('div', { class: 'prog-note' }, [t('i_loading')]));
+      fetch('data/insights.json').then(function (r) { return r.json(); }).then(function (d) {
+        INS = d; main.innerHTML = ''; renderInsightsView(main);
+      }).catch(function () { view.innerHTML = ''; view.appendChild(h('div', { class: 'empty' }, ['—'])); });
+      return;
+    }
+    var d = INS, ko = state.lang === 'ko';
+    var ratingsTxt = function (x) { return '★ ' + x.r.join(' / ') + ' (σ ' + x.std.toFixed(2) + ')'; };
+    view.appendChild(h('div', { class: 's-head' }, [
+      h('h2', null, [t('i_title')]),
+      h('p', { class: 's-desc' }, [t('i_desc').replace('{n}', d.n.toLocaleString()).replace('{m}', d.n_poster_sum.toLocaleString())])
+    ]));
+    var secs = [['dist', t('i_dist')], ['areas', t('i_areas')], ['contro', t('i_contro')], ['top', t('i_top')], ['under', t('i_under')], ['inst', t('i_inst')], ['ds', t('i_ds')]];
+    view.appendChild(h('div', { class: 'chips is-nav' }, secs.map(function (s) {
+      return h('button', { class: 'chip', onclick: function () { var el = document.getElementById('is-' + s[0]); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, [s[1]]);
+    })));
+    // distribution + kinds
+    var kinds = ['oral', 'spot', 'poster'];
+    var kindCards = h('div', { class: 'is-cards' }, kinds.map(function (k) {
+      var v = d.kinds[k];
+      return h('div', { class: 'is-card' }, [
+        h('div', { class: 'is-k' }, [t('k_' + k)]),
+        h('div', { class: 'is-big' }, [v.mean.toFixed(2)]),
+        h('div', { class: 'is-small' }, [v.n.toLocaleString() + t('i_papers') + ' · ' + t('i_med') + ' ' + v.med + ' · ' + t('i_conf') + ' ' + v.conf])
+      ]);
+    }));
+    var subs = ['quality', 'clarity', 'significance', 'originality'];
+    var subTbl = h('table', { class: 'is-tbl' }, [
+      h('thead', null, [h('tr', null, [h('th')].concat(kinds.map(function (k) { return h('th', null, [t('k_' + k)]); })))]),
+      h('tbody', null, subs.map(function (s) {
+        return h('tr', null, [h('td', null, [t('sub_' + s)])].concat(kinds.map(function (k) { var v = d.kinds[k].sub[s]; return h('td', null, [v == null ? '–' : v.toFixed(2)]); })));
+      }))
+    ]);
+    var dist = insSec(t('i_dist'), t('i_mean') + ' ' + d.all.mean + ' · ' + t('i_med') + ' ' + d.all.med + ' · ' +
+      t('i_rev').replace('{n}', d.rev.n.toLocaleString()).replace('{p}', Math.round(d.rev.n / d.n * 100)),
+      [histEl(d.all.hist, d.bins), h('h4', null, [t('i_kinds')]), kindCards, h('h4', null, [t('i_sub')]), subTbl]);
+    dist.id = 'is-dist'; view.appendChild(dist);
+    // areas
+    var amax = d.areas.reduce(function (m, a) { return Math.max(m, a.n); }, 0);
+    var areaSort = localStorage.getItem('nips_isort') || 'n';
+    var areaBox = h('div');
+    function drawAreas() {
+      areaBox.innerHTML = '';
+      var list = d.areas.slice().sort(function (a, b) {
+        return areaSort === 'mean' ? b.mean - a.mean : areaSort === 'hi' ? b.hi / b.n - a.hi / a.n : b.n - a.n;
+      });
+      areaBox.appendChild(h('div', { class: 'seg is-seg' }, [['n', t('i_papers')], ['mean', t('i_mean')], ['hi', t('i_hi') + ' %']].map(function (o) {
+        return h('button', { class: areaSort === o[0] ? 'on' : '', onclick: function () { areaSort = o[0]; try { localStorage.setItem('nips_isort', o[0]); } catch (e) {} drawAreas(); } }, [o[1]]);
+      })));
+      areaBox.appendChild(h('table', { class: 'is-tbl is-areas' }, [
+        h('thead', null, [h('tr', null, [h('th', null, ['']), h('th', null, [t('i_papers')]), h('th', null, [t('i_mean')]), h('th', null, [t('i_hi')]), h('th', null, [t('i_std')])])]),
+        h('tbody', null, list.map(function (a) {
+          return h('tr', null, [
+            h('td', null, [h('div', { class: 'is-aname' }, [areaName(a.a)]), h('span', { class: 'ib-bar is-abar' }, [h('i', { style: 'width:' + Math.max(3, Math.round(a.n / amax * 100)) + '%' })])]),
+            h('td', null, [a.n.toLocaleString()]), h('td', null, [a.mean.toFixed(2)]),
+            h('td', null, [a.hi + ' (' + (a.hi / a.n * 100).toFixed(1) + '%)']), h('td', null, [a.std.toFixed(2)])
+          ]);
+        }))
+      ]));
+    }
+    drawAreas();
+    var areas = insSec(t('i_areas'), null, [areaBox]); areas.id = 'is-areas'; view.appendChild(areas);
+    var c1 = insSec(t('i_contro'), t('i_contro_d'), [insPaperList(d.contro, ratingsTxt)]); c1.id = 'is-contro'; view.appendChild(c1);
+    var c2 = insSec(t('i_top'), null, [insPaperList(d.top, ratingsTxt)]); c2.id = 'is-top'; view.appendChild(c2);
+    var c3 = insSec(t('i_under'), t('i_under_d'), [insPaperList(d.under, function (x) { return t('k_' + x.k) + ' · ' + ratingsTxt(x); })]); c3.id = 'is-under'; view.appendChild(c3);
+    var imax = d.inst.reduce(function (m, a) { return Math.max(m, a.n); }, 0);
+    var inst = insSec(t('i_inst'), null, [h('div', { class: 'instbars' }, d.inst.map(function (x) {
+      return barRow(x.name, x.n, imax, x.n + ' · ★' + x.mean.toFixed(2) + ' · ' + x.hi);
+    })), h('div', { class: 'prog-note' }, [(ko ? '숫자: 논문 수 · 평균 점수 · 오럴+스포트라이트 수' : 'papers · mean score · orals+spotlights')])]);
+    inst.id = 'is-inst'; view.appendChild(inst);
+    var dmax = d.datasets.length ? d.datasets[0].n : 1;
+    var ds = insSec(t('i_ds'), null, [h('div', { class: 'instbars' }, d.datasets.map(function (x) {
+      return h('button', { class: 'instbar', onclick: function () { SX.q = x.name; SX.mode = 'kw'; SX.results = null; setView('search'); } }, [
+        h('span', { class: 'ib-name' }, [x.name]), h('span', { class: 'ib-bar' }, [h('i', { style: 'width:' + Math.max(3, Math.round(x.n / dmax * 100)) + '%' })]), h('span', { class: 'ib-n' }, [String(x.n)])
+      ]);
+    }))]);
+    ds.id = 'is-ds'; view.appendChild(ds);
+    view.appendChild(h('div', { class: 'prog-note' }, [t('i_note')]));
   }
 
   function renderFooter() {
