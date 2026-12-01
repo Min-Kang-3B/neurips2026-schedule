@@ -6,7 +6,7 @@ workers_dev = true
 
 [vars]
 SITE_URL = "https://min-kang-3b.github.io/neurips2026-schedule"
-SITE_ORIGINS = "https://min-kang-3b.github.io,https://ark1st.github.io"
+SITE_ORIGINS = "https://min-kang-3b.github.io"
 
 [[d1_databases]]
 binding = "DB"

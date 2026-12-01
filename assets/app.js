@@ -172,6 +172,8 @@
   // the server copy wins on pull; local edits are pushed right away (dirty flag survives offline)
   var SYNC_API = localStorage.getItem('nips_sync_api') || 'https://neurips2026-mcp.neurips2026-mcp.workers.dev';
   if (/REPLACE/.test(SYNC_API)) SYNC_API = '';
+  // Public mirror (ark1st.github.io): no server-side sync — the wishlist stays in this browser only.
+  if (/(^|\.)ark1st\.github\.io$/.test(location.hostname)) SYNC_API = '';
   var CODE_RE = /^[a-z0-9]{20,40}$/;
   var sync = { code: localStorage.getItem('nips_sync_code') || '', last: +localStorage.getItem('nips_sync_last') || 0, err: false };
   var pushTimer = null;
