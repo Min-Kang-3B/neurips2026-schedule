@@ -581,3 +581,15 @@ footer a { color: var(--text2); }
 .ib-static { cursor: default; }
 .is-list { display: flex; flex-direction: column; }
 @media (max-width: 560px) { .is-cards { grid-template-columns: 1fr; } .is-tbl { font-size: 12px; } .is-tbl th, .is-tbl td { padding: 4px 3px; } }
+
+/* keep toggle / tab labels on one line ("한국어" was breaking as 한국/어 on narrow screens) */
+.seg button, .viewnav button { white-space: nowrap; }
+.controls { flex-shrink: 0; }
+.viewnav { overflow-x: auto; scrollbar-width: none; }
+.viewnav::-webkit-scrollbar { display: none; }
+@media (max-width: 420px) {
+  .seg button { padding: 4px 9px; font-size: 12.5px; }
+  .seg-tz button { padding: 4px 8px; }
+  .controls { gap: 6px; }
+  .viewnav button { padding: 8px 10px 9px; font-size: 13px; }
+}
