@@ -75,7 +75,7 @@
       sync_code: '동기화 코드', sync_mcp: 'MCP 서버 주소', sync_copy: '복사', sync_copied: '복사됨 ✓',
       sync_how: 'ChatGPT: 설정 → 앱·커넥터 → 고급에서 개발자 모드 켜기 → 커넥터 만들기에 이 주소 입력(인증 없음). Claude: 설정 → 커넥터 → 사용자 지정 커넥터 추가에 이 주소 입력.',
       sync_secret: '이 코드와 주소를 아는 사람은 위시리스트를 보고 고칠 수 있으니 공유하지 마세요.',
-      sync_last: '마지막 동기화', sync_never: '아직 안 됨', sync_unlink: '이 기기에서 연결 해제', sync_err: '동기화 실패 — 다음에 다시 시도합니다', sync_bad: '코드 형식이 올바르지 않습니다',
+      sync_last: '마지막 동기화', sync_never: '아직 안 됨', sync_unlink: '이 기기에서 연결 해제', sync_err: '동기화 실패 — 다음에 다시 시도합니다', sync_retry: '다시 시도', sync_offline: '인터넷 연결 없음 · 이 기기 변경은 저장돼 있음', sync_bad: '코드 형식이 올바르지 않습니다',
       locs_btn: '⚙ 개최지', locs_title: '표시할 개최지', locs_note: '켜 둔 개최지만 일정·검색·타임테이블에 나옵니다.', locs_always: '항상 표시'
     },
     en: {
@@ -145,7 +145,7 @@
       sync_code: 'Sync code', sync_mcp: 'MCP server URL', sync_copy: 'Copy', sync_copied: 'Copied ✓',
       sync_how: 'ChatGPT: Settings → Apps & Connectors → Advanced → Developer mode → Create connector with this URL (no auth). Claude: Settings → Connectors → Add custom connector with this URL.',
       sync_secret: 'Anyone with this code or URL can read and edit your wishlist — keep it private.',
-      sync_last: 'Last synced', sync_never: 'not yet', sync_unlink: 'Unlink this device', sync_err: 'Sync failed — will retry', sync_bad: 'That code doesn’t look right',
+      sync_last: 'Last synced', sync_never: 'not yet', sync_unlink: 'Unlink this device', sync_err: 'Sync failed — will retry', sync_retry: 'Retry', sync_offline: 'offline · changes on this device are kept', sync_bad: 'That code doesn’t look right',
       locs_btn: '⚙ Venues', locs_title: 'Venues to show', locs_note: 'Only enabled venues appear in Schedule, Search and Timetable.', locs_always: 'always on'
     }
   };
@@ -195,11 +195,18 @@
   // Public mirror (ark1st.github.io): no server-side sync — the wishlist stays in this browser only.
   if (/(^|\.)ark1st\.github\.io$/.test(location.hostname)) SYNC_API = '';
   var CODE_RE = /^[a-z0-9]{20,40}$/;
-  var sync = { code: localStorage.getItem('nips_sync_code') || '', last: +localStorage.getItem('nips_sync_last') || 0, err: false };
+  var sync = { code: localStorage.getItem('nips_sync_code') || '', last: +localStorage.getItem('nips_sync_last') || 0, err: false, fails: 0, why: '' };
+  // one bad request on flaky venue Wi-Fi should not flag an error: retry with back-off, report only after 3 misses in a row
+  function syncFailed(why) {
+    sync.fails++; sync.why = why || '';
+    if (sync.fails >= 3) sync.err = true;
+    if (sync.fails <= 5) setTimeout(function () { (localStorage.getItem('nips_sync_dirty') ? pushWish : pullWish)(); }, 4000 * sync.fails);
+    if (sync.err && !document.querySelector('.overlay') && document.querySelector('.syncbox')) render();
+  }
   var pushTimer = null;
   function wishDoc() { return JSON.stringify({ events: wish.events, papers: wish.papers }); }
   function syncUrl() { return SYNC_API + '/api/wish/' + sync.code; }
-  function markSynced() { sync.last = Date.now(); sync.err = false; localStorage.setItem('nips_sync_last', String(sync.last)); }
+  function markSynced() { var was = sync.err; sync.last = Date.now(); sync.err = false; sync.fails = 0; sync.why = ''; localStorage.setItem('nips_sync_last', String(sync.last)); if (was && !document.querySelector('.overlay')) render(); }
   function schedulePush() {
     if (!SYNC_API || !sync.code) return;
     localStorage.setItem('nips_sync_dirty', '1');
@@ -208,8 +215,8 @@
   }
   function pushWish() {
     return fetch(syncUrl(), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: wishDoc() })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); localStorage.removeItem('nips_sync_dirty'); markSynced(); })
-      .catch(function () { sync.err = true; });
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); localStorage.removeItem('nips_sync_dirty'); markSynced(); })
+      .catch(function (e) { syncFailed(navigator.onLine === false ? 'offline' : String(e && e.message || e)); });
   }
   function pullWish() {
     if (!SYNC_API || !sync.code) return Promise.resolve();
@@ -223,7 +230,7 @@
         localStorage.setItem('nips_wish', wishDoc());
         if (!document.querySelector('.overlay')) render();
       })
-      .catch(function () { sync.err = true; });
+      .catch(function (e) { syncFailed(navigator.onLine === false ? 'offline' : String(e && e.message || e)); });
   }
   function linkSync(code) {
     sync.code = code; localStorage.setItem('nips_sync_code', code);
@@ -1077,7 +1084,8 @@
       body.appendChild(copyRow(t('sync_code'), sync.code));
       body.appendChild(h('p', { class: 'sync-warn' }, ['⚠ ' + t('sync_secret')]));
       body.appendChild(h('div', { class: 'sync-foot' }, [
-        h('span', null, [sync.err ? t('sync_err') : t('sync_last') + ': ' + (sync.last ? new Date(sync.last).toLocaleString(state.lang === 'ko' ? 'ko-KR' : 'en-US') : t('sync_never'))]),
+        sync.err ? h('button', { class: 'sync-copy', onclick: function () { sync.fails = 0; sync.err = false; (localStorage.getItem('nips_sync_dirty') ? pushWish : pullWish)(); render(); openSyncBox(); } }, [t('sync_retry')]) : null,
+        h('span', null, [sync.err ? t('sync_err') + (sync.why === 'offline' ? ' (' + t('sync_offline') + ')' : sync.why ? ' (' + sync.why + ')' : '') : t('sync_last') + ': ' + (sync.last ? new Date(sync.last).toLocaleString(state.lang === 'ko' ? 'ko-KR' : 'en-US') : t('sync_never'))]),
         h('button', { class: 'sync-unlink', onclick: function () {
           sync.code = ''; localStorage.removeItem('nips_sync_code'); localStorage.removeItem('nips_sync_dirty'); render();
         } }, [t('sync_unlink')])
@@ -2346,6 +2354,7 @@
   render();
   pullWish();
   loadReplay();
+  window.addEventListener('online', function () { sync.fails = 0; (localStorage.getItem('nips_sync_dirty') ? pushWish : pullWish)(); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') pullWish(); });
   setInterval(function () { if (document.visibilityState === 'visible') pullWish(); }, 60000);
 
