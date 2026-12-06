@@ -36,7 +36,7 @@
       poster_at: '포스터', all_locs: '전체 개최지',
       view_schedule: '📅 일정', view_search: '🔍 논문 검색',
       view_insights: '📊 인사이트',
-      view_map: '🗺 지도', replay: '다시보기', replay_open: 'neurips.cc에서 다시보기', replay_note: '공식 페이지로 이동합니다. NeurIPS 등록 계정으로 로그인해야 하고, 녹화가 올라오기까지 시간이 걸리거나 녹화가 없는 세션도 있습니다.',
+      view_map: '🗺 지도', replay: '다시보기', replay_drive: '드라이브에서 다시보기', replay_folder: '드라이브 녹화 폴더 열기', replay_drive_note: '공유받은 사람만 열 수 있습니다.', replay_open: 'neurips.cc에서 다시보기', replay_note: '공식 페이지로 이동합니다. NeurIPS 등록 계정으로 로그인해야 하고, 녹화가 올라오기까지 시간이 걸리거나 녹화가 없는 세션도 있습니다.',
       m_title: '행사장 지도 (ICC Sydney)', m_desc: '건물 세 동이 2층(L2) 연결통로로 이어집니다. 전체 3D에서 층을 고르고, 평면도에서 방을 누르면 그 방의 일정이 나옵니다.',
       m_3d: '전체 3D', m_tap3d: '층을 누르면 그 층 평면도가 열립니다. 왼쪽이 남쪽(TikTok·Central), 오른쪽이 북쪽(Convention·Cockle Bay)입니다.', m_fac: '이 층의 편의시설',
       m_legend: '⇅ 에스컬레이터·계단 · L 리프트 · WC 화장실 · ⭐ 위시리스트 · 빨간 테두리 = 진행 중 · 옅은 칸 = 로비·통로 · 회색 = 비공개 구역. 왼쪽이 남쪽, 오른쪽이 북쪽입니다.', m_l_plans: 'ICC 공식 평면도', m_all: '전체', m_l_this: '이 층 공식 평면도(원본) 열기',
@@ -106,7 +106,7 @@
       poster_at: 'Poster', all_locs: 'All venues',
       view_schedule: '📅 Schedule', view_search: '🔍 Paper search',
       view_insights: '📊 Insights',
-      view_map: '🗺 Map', replay: 'Replay', replay_open: 'Watch the replay on neurips.cc', replay_note: 'Opens the official page. You need to sign in with your NeurIPS registration; a recording can take a while to appear and some sessions have none.',
+      view_map: '🗺 Map', replay: 'Replay', replay_drive: 'Watch the replay on Drive', replay_folder: 'Open the Drive recordings folder', replay_drive_note: 'Only people the folder is shared with can open it.', replay_open: 'Watch the replay on neurips.cc', replay_note: 'Opens the official page. You need to sign in with your NeurIPS registration; a recording can take a while to appear and some sessions have none.',
       m_title: 'Venue map (ICC Sydney)', m_desc: 'Three buildings joined by the Level 2 concourse. Pick a level in the 3D view, then tap a room on the plan to see what is on there.',
       m_3d: 'Whole 3D', m_tap3d: 'Tap a level to open its floor plan. Left is south (TikTok, Central); right is north (Convention, Cockle Bay).', m_fac: 'Facilities on this level',
       m_legend: '⇅ escalators/stairs · L lift · WC toilets · ⭐ wishlist · red outline = on now · pale = foyers/corridors · grey = not public. South on the left, north on the right.', m_l_plans: 'Official ICC floor plans', m_all: 'All', m_l_this: 'Open the official plan for this level',
@@ -750,6 +750,14 @@
     var off = links.find(function (l) { return /neurips\.cc\/virtual/.test(l.url); });
     return off ? off.url : '';
   }
+  // Team mirror only (not the public ark1st mirror): a Drive link per session, or the shared folder, from data/replay.js.
+  // Access is controlled by Drive sharing; nothing is hosted in this repo.
+  var REPLAY = window.NIPS_REPLAY || {};
+  var PUBLIC_MIRROR = /(^|\.)ark1st\.github\.io$/.test(location.hostname);
+  function driveUrl(e) {
+    if (PUBLIC_MIRROR) return '';
+    return (REPLAY.events || {})[e.id] || REPLAY.folder || '';
+  }
   function renderCard(e, day, ctxLabel) {
     var g = TYPE_GROUP[e.type] || 'ops';
     var color = GROUP_COLOR[g];
@@ -1245,7 +1253,11 @@
     }
 
     var rurl = replayUrl(e, day);
-    if (rurl) body.appendChild(h('div', { class: 'msec' }, [
+    var durl = rurl ? driveUrl(e) : '';
+    if (rurl) body.appendChild(h('div', { class: 'msec' }, durl ? [
+      h('a', { class: 'replay-btn', href: durl, target: '_blank', rel: 'noopener' }, ['▶ ' + t((REPLAY.events || {})[e.id] ? 'replay_drive' : 'replay_folder') + ' ↗']),
+      h('div', { class: 'prog-note' }, [t('replay_drive_note') + ' ', h('a', { href: rurl, target: '_blank', rel: 'noopener' }, [t('replay_open') + ' ↗'])])
+    ] : [
       h('a', { class: 'replay-btn', href: rurl, target: '_blank', rel: 'noopener' }, ['▶ ' + t('replay_open') + ' ↗']),
       h('div', { class: 'prog-note' }, [t('replay_note')])
     ]));
