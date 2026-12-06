@@ -1,5 +1,5 @@
 /* NeurIPS 2026 schedule — service worker: network-first with full cache fallback */
-var VERSION = 'neurips2026-v18';
+var VERSION = 'neurips2026-v19';
 var SHELL = [
   './',
   'index.html',
