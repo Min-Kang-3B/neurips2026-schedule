@@ -679,3 +679,18 @@ details.vm-facs summary { font-weight: 700; cursor: pointer; }
 .vm-evmain { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 9px 10px; flex: 1; min-width: 0; }
 .vm-pin { flex: none; width: 42px; font-size: 17px; border-left: 1px solid var(--border); }
 .vm-ev > .vm-num { align-self: center; margin-left: 8px; }
+
+.pl-area { stroke-width: .6; }
+.pl-a-foyer { fill: color-mix(in srgb, var(--accent) 8%, var(--surface)); stroke: color-mix(in srgb, var(--accent) 30%, var(--surface)); }
+.pl-a-circ { fill: var(--surface2); stroke: var(--border); }
+.pl-a-terr { fill: color-mix(in srgb, #38a3c9 16%, var(--surface)); stroke: #38a3c9; stroke-dasharray: 3 2; }
+.pl-a-np { fill: color-mix(in srgb, var(--text2) 14%, var(--surface)); stroke: none; }
+.pl-a-water { fill: color-mix(in srgb, #38a3c9 28%, var(--surface)); stroke: none; }
+.pl-a-park { fill: color-mix(in srgb, #5aa637 22%, var(--surface)); stroke: none; }
+.pl-a-road { fill: var(--surface2); stroke: none; }
+.pl-at { fill: var(--text2); pointer-events: none; font-weight: 600; }
+.pl-wc { fill: #7a6fa8; font-weight: 800; pointer-events: none; }
+.pl-lift { fill: var(--surface); stroke: var(--text2); stroke-width: .8; pointer-events: none; } .pl-liftt { fill: var(--text2); font-weight: 800; pointer-events: none; }
+.pl-t, .pl-note, .pl-at { paint-order: stroke; stroke: var(--surface); stroke-width: 2px; stroke-linejoin: round; }
+.pl-legend a { color: var(--accent); font-weight: 700; white-space: nowrap; }
+.vm-focus { flex-wrap: wrap; }

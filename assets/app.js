@@ -39,7 +39,7 @@
       view_map: '🗺 지도',
       m_title: '행사장 지도 (ICC Sydney)', m_desc: '건물 세 동이 2층(L2) 연결통로로 이어집니다. 전체 3D에서 층을 고르고, 평면도에서 방을 누르면 그 방의 일정이 나옵니다.',
       m_3d: '전체 3D', m_tap3d: '층을 누르면 그 층 평면도가 열립니다. 왼쪽이 남쪽(TikTok·Central), 오른쪽이 북쪽(Convention·Cockle Bay)입니다.', m_fac: '이 층의 편의시설',
-      m_legend: '⇅ 에스컬레이터·계단(대략) · ⭐ 위시리스트 · 빨간 테두리 = 진행 중 · +/−로 확대 · 왼쪽 남쪽 ↔ 오른쪽 북쪽', m_l_plans: 'ICC 공식 평면도',
+      m_legend: '⇅ 에스컬레이터·계단 · L 리프트 · WC 화장실 · ⭐ 위시리스트 · 빨간 테두리 = 진행 중 · 옅은 칸 = 로비·통로 · 회색 = 비공개 구역. 왼쪽이 남쪽, 오른쪽이 북쪽입니다.', m_l_plans: 'ICC 공식 평면도', m_all: '전체', m_l_this: '이 층 공식 평면도(원본) 열기',
       m_places: '장소별 일정', m_route: '⭐ 내 동선', m_pick: '평면도에서 방을 누르세요.', m_now: '지금 진행 중', m_none: '이 날 이 장소에는 일정이 없습니다.',
       m_route_empty: '이 날 위시리스트가 비어 있습니다. 일정이나 논문을 길게 눌러 추가하세요.', m_move: '이동', m_same: '같은 장소',
       m_conc: '↔ L2 연결통로 (Pedestrian Concourse): 세 건물 사이는 이 층으로 이동', m_only: '지도는 시드니 행사장만 지원합니다.',
@@ -109,7 +109,7 @@
       view_map: '🗺 Map',
       m_title: 'Venue map (ICC Sydney)', m_desc: 'Three buildings joined by the Level 2 concourse. Pick a level in the 3D view, then tap a room on the plan to see what is on there.',
       m_3d: 'Whole 3D', m_tap3d: 'Tap a level to open its floor plan. Left is south (TikTok, Central); right is north (Convention, Cockle Bay).', m_fac: 'Facilities on this level',
-      m_legend: '⇅ escalators/stairs (approx.) · ⭐ wishlist · red outline = on now · zoom with +/− · south on the left, north on the right', m_l_plans: 'Official ICC floor plans',
+      m_legend: '⇅ escalators/stairs · L lift · WC toilets · ⭐ wishlist · red outline = on now · pale = foyers/corridors · grey = not public. South on the left, north on the right.', m_l_plans: 'Official ICC floor plans', m_all: 'All', m_l_this: 'Open the official plan for this level',
       m_places: 'By place', m_route: '⭐ My route', m_pick: 'Tap a room on the plan.', m_now: 'On now', m_none: 'Nothing scheduled here on this day.',
       m_route_empty: 'Your wishlist is empty for this day. Long-press a session or paper to add it.', m_move: 'Move', m_same: 'same place',
       m_conc: '↔ Level 2 Pedestrian Concourse: walk between the buildings on this level', m_only: 'The map covers the Sydney venue only.',
@@ -1913,8 +1913,8 @@
     rooms: {
       H4: ['1', 322, 285, 136, 235, 'Hall 4'], H3: ['1', 460, 285, 132, 235, 'Hall 3'], H2: ['1', 594, 285, 110, 235, 'Hall 2'], H1: ['1', 706, 285, 112, 235, 'Hall 1'],
       E2C: ['2', 322, 532, 496, 68, 'Exhibition L2 Concourse'],
-      REG4: ['2', 340, 540, 46, 20, 'Desk 4'], REG3: ['2', 500, 540, 46, 20, 'Desk 3'], REG2: ['2', 612, 540, 46, 20, 'Desk 2'], REG1: ['2', 725, 540, 46, 20, 'Desk 1'],
-      TIK: ['2', 48, 482, 204, 214, 'TikTok Entertainment Centre'],
+      REG4: ['2', 386, 538, 50, 20, 'Desk 4'], REG3: ['2', 498, 538, 50, 20, 'Desk 3'], REG2: ['2', 611, 538, 50, 20, 'Desk 2'], REG1: ['2', 723, 538, 50, 20, 'Desk 1'],
+      TIK: ['2', 60, 484, 190, 172, 'TikTok Theatre'],
       PYR: ['2', 845, 266, 100, 70, 'Pyrmont Theatre'], DHT: ['2', 1085, 214, 118, 126, 'Darling Harbour Theatre'],
       'C2.1': ['2', 880, 342, 26, 17, 'C2.1'], 'C2.2': ['2', 880, 362, 26, 17, 'C2.2'], 'C2.3': ['2', 890, 386, 26, 17, 'C2.3'],
       'C2.4': ['2', 920, 380, 26, 17, 'C2.4'], 'C2.5': ['2', 950, 374, 26, 17, 'C2.5'], 'C2.6': ['2', 980, 368, 26, 17, 'C2.6'],
@@ -1932,27 +1932,56 @@
       'E5.6': ['5', 508, 568, 28, 30, 'E5.6'], 'E5.5': ['5', 576, 568, 26, 34, 'E5.5'], 'E5.4': ['5', 604, 568, 26, 34, 'E5.4'], 'E5.3': ['5', 690, 568, 26, 34, 'E5.3'],
       'E5.2': ['5', 718, 568, 26, 34, 'E5.2'], 'E5.1': ['5', 782, 568, 28, 30, 'E5.1'],
       GB: ['5', 1060, 380, 180, 120, 'Grand Ballroom'],
-      ENT: ['G', 1030, 286, 110, 82, 'Main Entrance']
+      ENT: ['G', 1054, 290, 92, 78, 'Registration']
     },
+    // non-clickable context: [x, y, w, h, kind, label]  kind: foyer | circ | terr | np (not public) | water | park | road
+    areas: {
+      'G': [[20, 197, 1275, 30, 'road', 'Darling Drive  ·  Light Rail'], [1090, 566, 205, 164, 'water', 'Cockle Bay'], [300, 640, 330, 90, 'park', 'Tumbalong Park'],
+            [640, 650, 190, 80, 'park', 'Playground'], [300, 608, 560, 20, 'road', 'Tumbalong Boulevard'], [322, 300, 496, 280, 'np', 'Car Park 1 (Exhibition above)'],
+            [996, 290, 54, 56, 'np', 'Speaker Prep'], [1150, 296, 70, 42, 'foyer', 'Cloak · Café'], [950, 300, 40, 22, 'foyer', 'Quiet'], [1150, 342, 70, 26, 'foyer', 'Medical'],
+            [822, 396, 118, 22, 'foyer', 'Retail / Food'], [500, 584, 120, 16, 'foyer', 'Retail / Food'], [70, 662, 150, 30, 'foyer', 'Retail / Food'], [1196, 224, 90, 50, 'np', 'Sofitel']],
+      '1': [[322, 522, 496, 56, 'circ', 'Hall entrances  (↑ up to the L2 concourse)'], [322, 580, 496, 22, 'np', 'Loading dock'], [840, 268, 66, 68, 'foyer', 'Pyrmont Th. (lower)'],
+            [1128, 362, 52, 70, 'np', 'Business Suite 1']],
+      '2': [[310, 602, 545, 24, 'terr', 'Exhibition Terrace (outdoor)'], [264, 584, 58, 16, 'circ', 'Bridge'], [946, 278, 62, 58, 'foyer', 'Pyrmont Foyer'], [1010, 214, 72, 118, 'np', 'Dressing rooms'],
+            [1206, 214, 54, 126, 'foyer', 'DHT Foyer'], [1034, 398, 20, 74, 'foyer', ''], [850, 452, 32, 56, 'foyer', ''], [1070, 494, 122, 30, 'foyer', 'South East Foyer'],
+            [1220, 420, 40, 60, 'foyer', 'NE Foyer'], [1220, 384, 40, 30, 'foyer', 'Gallery Foyer'], [912, 406, 112, 28, 'foyer', 'C2 Meeting Rooms Foyer'],
+            [1262, 362, 20, 186, 'terr', ''], [60, 660, 190, 36, 'foyer', 'Main Foyer · Doors 1–4']],
+      '3': [[322, 556, 496, 10, 'circ', ''], [322, 522, 496, 8, 'circ', ''], [448, 532, 22, 20, 'np', 'BS3'], [264, 576, 62, 14, 'circ', 'Bridge'], [1206, 214, 54, 126, 'foyer', 'DHT Foyer'],
+            [1092, 508, 110, 32, 'foyer', 'South East Foyer'], [1228, 482, 50, 30, 'foyer', 'North East Foyer'], [1250, 396, 26, 82, 'foyer', 'CBR Foyer'], [150, 660, 96, 34, 'foyer', 'Function Room TR3.1']],
+      '4': [[330, 564, 112, 34, 'foyer', 'House of Pickle Lounge'], [482, 548, 336, 24, 'circ', 'Registration · Foyer'], [482, 574, 336, 26, 'circ', ''], [444, 200, 22, 82, 'circ', ''],
+            [1206, 214, 54, 126, 'foyer', 'DHT Foyer'], [1100, 512, 100, 30, 'foyer', 'South East Foyer'], [1236, 464, 44, 34, 'foyer', 'NE Foyer'], [60, 660, 108, 34, 'foyer', 'Mid Foyer'],
+            [170, 660, 80, 34, 'foyer', 'Function TR4.1']],
+      '5': [[482, 556, 336, 10, 'circ', ''], [540, 604, 180, 12, 'terr', 'Terrace'], [1046, 366, 214, 152, 'foyer', ''], [1206, 214, 54, 126, 'np', '']],
+      '6': [[60, 660, 190, 36, 'foyer', 'Upper Foyer · Doors 11–16']]
+    },
+    wc: { '1': [[440, 562], [552, 562], [665, 562], [777, 562]], '2': [[440, 574], [552, 574], [665, 574], [777, 574], [1078, 362], [1226, 506], [1000, 346]],
+          '3': [[380, 542], [600, 542], [705, 542], [1082, 372], [1222, 512]], '4': [[545, 586], [690, 586], [1090, 376], [1228, 508]], '5': [[600, 548], [770, 548], [1110, 526]],
+          'G': [[1130, 372]], '6': [] },
+    lift: { 'G': [[1165, 524], [440, 430], [688, 430], [720, 500]], '1': [[1165, 524], [428, 572], [653, 572]], '2': [[1165, 524], [428, 596], [653, 596], [90, 676]],
+            '3': [[1165, 524], [400, 592], [690, 592]], '4': [[1165, 524], [500, 590], [800, 590]], '5': [[1165, 524], [520, 590], [800, 590]], '6': [[90, 676]] },
+    focus: { all: [20, 195, 1275, 535], T: [20, 440, 270, 290], E: [300, 262, 566, 372], C: [826, 196, 470, 392] },
+    pdf: { 'G': 'https://iccsydney.com.au/ICC-Sydney-Ground-Level-Floorplan', '1': 'https://iccsydney.com.au/ICC-Sydney-Level-One-Floorplan', '2': 'https://iccsydney.com.au/ICC-Sydney-Level-Two-Floorplan',
+           '3': 'https://iccsydney.com.au/ICC-Sydney-Level-Three-Floorplan', '4': 'https://iccsydney.com.au/ICC-Sydney-Level-Four-Floorplan',
+           '5': 'https://iccsydney.com.au/ICC-Sydney-Level-Five-Six-Floorplan', '6': 'https://iccsydney.com.au/ICC-Sydney-Level-Five-Six-Floorplan' },
     roomFac: { 'E3.7': '🧳', 'E3.2': '🕌', 'E3.3': '🕌', 'E3.4': '🤫', 'E5.1': '🤫', REG2: '🪪', REG4: '🖼', ENT: '🪪' },
     // loose markers: [x, y, text]
     marks: {
-      'G': [[1005, 300, '🤫'], [1150, 330, '🧳'], [1150, 352, '🩹'], [945, 408, '▶'], [850, 466, '▶'], [272, 522, '▶']],
-      '2': [[866, 482, '☕']], '1': [[650, 302, '☕'], [760, 302, '☕']], '4': [[650, 302, '🏢']]
+      'G': [[970, 334, '🤫'], [1040, 380, '🧳'], [1228, 360, '🩹'], [945, 416, '▶'], [850, 466, '▶'], [272, 522, '▶']],
+      '2': [[866, 474, '☕']], '1': [[650, 302, '☕'], [760, 302, '☕']], '4': [[650, 302, '🏢']]
     },
     texts: {
-      'G': [[1020, 276, 'Ceremonial Entrance'], [945, 424, 'Convention entry'], [850, 482, 'Exhibition entry (↑L2)'], [272, 538, 'Exhibition entry'], [150, 215, 'Light rail · Exhibition Centre'],
-            [1150, 215, 'Light rail · Convention'], [640, 250, 'Darling Drive'], [430, 690, 'Tumbalong Park'], [1150, 660, 'Cockle Bay'], [570, 440, 'Car Park 1']],
-      '2': [[975, 530, 'Concourse'], [570, 400, '(Halls 1–4 below)'], [293, 580, '↔']],
-      '3': [[570, 400, '(Halls 1–4 below)'], [150, 590, 'Function Room'], [1144, 300, 'Darling Harbour Theatre']],
-      '4': [[150, 590, 'Doors 5–10'], [1144, 300, 'Darling Harbour Theatre']],
-      '5': [[570, 400, '(Halls 5–7 below)'], [1144, 300, 'Darling Harbour Theatre']],
-      '6': [[150, 590, 'Doors 11–16']], '1': [[872, 300, 'Pyrmont Th.']]
+      'G': [[1082, 284, 'Ceremonial Entrance ▼'], [945, 432, 'Convention entry'], [850, 482, 'Exhibition entry (⇅ up to L2)'], [272, 538, 'Exhibition entry (⇅ L2)'], [150, 242, '🚈 Exhibition Centre stop'],
+            [1150, 242, '🚈 Convention stop'], [1236, 290, 'Iron Wharf Pl.'], [286, 440, 'Moriarty Walk'], [246, 392, 'GA entry ▶'], [720, 512, 'Lift · Harris St Link']],
+      '2': [[978, 548, 'Pedestrian Concourse'], [570, 400, 'open to Halls 1–4 below'], [470, 632, '⇅ up to Event Deck'], [411, 528, '↓ Hall 4'], [523, 528, '↓ Hall 3'], [636, 528, '↓ Hall 2'], [748, 528, '↓ Hall 1'], [866, 494, 'Pre-function']],
+      '3': [[570, 400, 'open to Halls 1–4 below'], [1144, 280, 'Darling Harbour Theatre'], [1144, 292, '(upper seating)'], [700, 546, 'E3.2 · E3.3 = prayer rooms']],
+      '4': [[1144, 280, 'Darling Harbour Theatre'], [1144, 292, '(upper seating)'], [455, 192, 'Footbridge → Light Rail'], [400, 470, '(open-air)']],
+      '5': [[570, 400, 'open to Halls 5–7 below'], [1144, 280, 'Darling Harbour Theatre'], [1150, 494, 'B1  ·  B2  ·  B3'], [1150, 376, 'Grand Ballroom Foyer']],
+      '6': [], '1': [[570, 596, ' ']]
     },
     // escalator / stair banks (approximate): [x, y]
     esc: {
       'G': [[1135, 518], [180, 698], [850, 448]], '1': [[405, 548], [517, 548], [630, 548], [742, 548], [1135, 518]],
-      '2': [[405, 588], [517, 588], [630, 588], [742, 588], [1135, 518], [1236, 262], [940, 560], [258, 628], [180, 698]],
+      '2': [[405, 588], [517, 588], [630, 588], [742, 588], [1180, 512], [1236, 262], [940, 560], [258, 628], [180, 698]],
       '3': [[380, 590], [545, 590], [715, 590], [1135, 518], [1236, 262]], '4': [[465, 548], [630, 590], [742, 590], [1135, 518], [1236, 262], [180, 698]],
       '5': [[545, 590], [765, 590], [1135, 518]], '6': [[180, 698]]
     }
@@ -1976,11 +2005,12 @@
     while ((m = re.exec(r))) { var id = m[1].toUpperCase() + m[2] + '.' + m[3]; if (PLAN.rooms[id]) out.push(id); }
     return out;
   }
-  var MAPX = { day: null, sel: null, mode: 'place', lv: '3d', zoom: 1 };
+  var MAPX = { day: null, sel: null, mode: 'place', lv: '3d', zoom: 1, focus: 'all' };
+  function bldOf(id) { return id === 'TIK' ? 'T' : (/^(H\d|E|REG|EVD)/.test(id) ? 'E' : 'C'); }
   function openMap(room, dayKey, mode) {
     var ids = room ? roomIds(room) : [];
     MAPX.sel = ids[0] || null;
-    if (MAPX.sel) { MAPX.lv = PLAN.rooms[MAPX.sel][0]; MAPX.zoom = 2.5; } else if (mode === 'route') MAPX.lv = '3d';
+    if (MAPX.sel) { MAPX.lv = PLAN.rooms[MAPX.sel][0]; MAPX.zoom = 1; MAPX.focus = bldOf(MAPX.sel); } else if (mode === 'route') MAPX.lv = '3d';
     if (dayKey) MAPX.day = dayKey;
     MAPX.mode = mode || 'place';
     setView('map');
@@ -1988,13 +2018,21 @@
   function lvName(lv) { return lv === 'G' ? 'G' : 'L' + lv; }
   // SVG markup for one level. st: {sel, n:{id:count}, live:{id:1}, wish:{id:1}, step:{id:[n]}, route:bool, mini:bool}
   function planSvg(lv, st) {
-    var vb = PLAN.vb, o = [], has = PLAN.has[lv] || '';
+    var vb = (!st.mini && PLAN.focus[st.focus]) || PLAN.vb, o = [], has = PLAN.has[lv] || '';
     o.push('<svg class="pl-svg' + (st.mini ? ' mini' : '') + '" viewBox="' + vb.join(' ') + '" xmlns="http://www.w3.org/2000/svg" role="img">');
     ['T', 'E', 'C'].forEach(function (b) {
       o.push('<polygon class="pl-foot pl-b' + b + (has.indexOf(b) < 0 ? ' off' : '') + '" points="' + PLAN.foot[b] + '"/>');
     });
     if (lv === '2') o.push('<polyline class="pl-conc" points="258,600 322,592 820,584 900,560 1062,520 1270,486"/>');
-    if (lv !== 'G' && lv !== '2' && has.indexOf('T') >= 0) o.push('<rect class="pl-room pl-bT inert" x="48" y="482" width="204" height="214" rx="6"/>');
+    if (!st.mini) (PLAN.areas[lv] || []).forEach(function (a) {
+      o.push('<rect class="pl-area pl-a-' + a[4] + '" x="' + a[0] + '" y="' + a[1] + '" width="' + a[2] + '" height="' + a[3] + '" rx="3"/>');
+      if (a[5]) {
+        var afs = a[2] >= 300 ? 10 : (a[2] >= 100 ? 8 : 6.4);
+        o.push('<text class="pl-at" x="' + (a[0] + a[2] / 2) + '" y="' + (a[1] + a[3] / 2 + afs * 0.35) + '" font-size="' + afs + '" text-anchor="middle">' + a[5] + '</text>');
+      }
+    });
+    if (lv !== '2' && has.indexOf('T') >= 0) o.push('<rect class="pl-room pl-bT inert" x="60" y="484" width="190" height="172" rx="6"/>' +
+      (st.mini ? '' : '<text class="pl-at" x="155" y="574" font-size="9" text-anchor="middle">Theatre (seating)</text>'));
     if (lv === '3' || lv === '4' || lv === '5') o.push('<rect class="pl-room pl-bC inert" x="1085" y="214" width="118" height="126" rx="4"/>');
     Object.keys(PLAN.rooms).forEach(function (id) {
       var r = PLAN.rooms[id];
@@ -2020,6 +2058,8 @@
     });
     if (!st.mini) {
       (PLAN.esc[lv] || []).forEach(function (e) { o.push('<text class="pl-esc" x="' + e[0] + '" y="' + e[1] + '" font-size="13" text-anchor="middle">⇅</text>'); });
+      (PLAN.wc[lv] || []).forEach(function (e) { o.push('<text class="pl-wc" x="' + e[0] + '" y="' + e[1] + '" font-size="6.5" text-anchor="middle">WC</text>'); });
+      (PLAN.lift[lv] || []).forEach(function (e) { o.push('<rect class="pl-lift" x="' + (e[0] - 5) + '" y="' + (e[1] - 5) + '" width="10" height="10" rx="2"/><text class="pl-liftt" x="' + e[0] + '" y="' + (e[1] + 2.6) + '" font-size="7" text-anchor="middle">L</text>'); });
       (PLAN.marks[lv] || []).forEach(function (m) { o.push('<text class="pl-mark" x="' + m[0] + '" y="' + m[1] + '" font-size="13" text-anchor="middle">' + m[2] + '</text>'); });
       (PLAN.texts[lv] || []).forEach(function (m) { o.push('<text class="pl-note" x="' + m[0] + '" y="' + m[1] + '" font-size="9" text-anchor="middle">' + m[2] + '</text>'); });
       [['T', 150, 462, 'TikTok'], ['E', 570, 274, 'Exhibition Centre'], ['C', 940, 254, 'Convention Centre']].forEach(function (b) {
@@ -2045,7 +2085,7 @@
     function live(e) { return isToday && e.start && e.end && e.start <= now.hm && (e.endNextDay || e.end > now.hm); }
 
     var route = wishDayItems(day);
-    var st = { sel: MAPX.sel, n: {}, live: {}, wish: {}, step: {}, route: MAPX.mode === 'route', mini: false }, byRoom = {};
+    var st = { sel: MAPX.sel, n: {}, live: {}, wish: {}, step: {}, route: MAPX.mode === 'route', mini: false, focus: MAPX.focus }, byRoom = {};
     day.events.forEach(function (e) {
       var pinned = wish.events[e.id] || route.some(function (it) { return it.ev.id === e.id; });
       roomIds(e.room).forEach(function (id) {
@@ -2107,16 +2147,25 @@
           h('button', { onclick: function () { MAPX.zoom = Math.min(4, MAPX.zoom + 0.75); redraw(true); } }, ['+'])
         ])
       ]));
+      var okB = PLAN.has[lv] || '';
+      if (MAPX.focus !== 'all' && okB.indexOf(MAPX.focus) < 0) { MAPX.focus = 'all'; return redraw(true); }
+      view.appendChild(h('div', { class: 'seg vm-focus' }, [['all', t('m_all')], ['T', 'TikTok'], ['E', 'Exhibition'], ['C', 'Convention']].filter(function (o) {
+        return o[0] === 'all' || okB.indexOf(o[0]) >= 0;
+      }).map(function (o) {
+        return h('button', { class: MAPX.focus === o[0] ? 'on' : '', onclick: function () { MAPX.focus = o[0]; MAPX.zoom = 1; redraw(true); } }, [o[1]]);
+      })));
       view.appendChild(wrap);
-      view.appendChild(h('div', { class: 'pl-legend' }, [t('m_legend')]));
+      view.appendChild(h('div', { class: 'pl-legend' }, [t('m_legend'), ' ',
+        h('a', { href: PLAN.pdf[lv], target: '_blank', rel: 'noopener' }, [t('m_l_this') + ' ↗'])]));
       // centre the selected room (or the busiest building) when zoomed in
       setTimeout(function () {
         if (!wrap.clientWidth || MAPX.zoom <= 1) return;
         var r = MAPX.sel && PLAN.rooms[MAPX.sel] && PLAN.rooms[MAPX.sel][0] === lv ? PLAN.rooms[MAPX.sel] : null;
-        var cx = r ? r[1] + r[3] / 2 : 1100, cy = r ? r[2] + r[4] / 2 : 400;
-        var k = wrap.clientWidth * MAPX.zoom / PLAN.vb[2];
-        wrap.scrollLeft = (cx - PLAN.vb[0]) * k - wrap.clientWidth / 2;
-        wrap.scrollTop = (cy - PLAN.vb[1]) * k - wrap.clientHeight / 2;
+        var fv = PLAN.focus[MAPX.focus] || PLAN.vb;
+        var cx = r ? r[1] + r[3] / 2 : fv[0] + fv[2] / 2, cy = r ? r[2] + r[4] / 2 : fv[1] + fv[3] / 2;
+        var k = wrap.clientWidth * MAPX.zoom / fv[2];
+        wrap.scrollLeft = (cx - fv[0]) * k - wrap.clientWidth / 2;
+        wrap.scrollTop = (cy - fv[1]) * k - wrap.clientHeight / 2;
       }, 0);
       var facs = [];
       VENUE.order.forEach(function (b) { (VENUE.fac[b + lv] || []).forEach(function (f) { facs.push(f[0] + ' ' + (state.lang === 'ko' ? f[1] : f[2]) + ' — ' + VENUE.blds[b].short); }); });
@@ -2138,7 +2187,7 @@
           ])
         ]),
         ids.length ? h('button', { class: 'vm-pin', title: t('m_open'), onclick: function () {
-          MAPX.sel = ids[0]; MAPX.lv = PLAN.rooms[ids[0]][0]; MAPX.zoom = 2.5; redraw(false); window.scrollTo(0, 0);
+          MAPX.sel = ids[0]; MAPX.lv = PLAN.rooms[ids[0]][0]; MAPX.zoom = 1; MAPX.focus = bldOf(ids[0]); redraw(false); window.scrollTo(0, 0);
         } }, ['📍']) : null
       ]);
     }
