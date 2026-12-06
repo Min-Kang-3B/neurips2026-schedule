@@ -36,6 +36,15 @@
       poster_at: '포스터', all_locs: '전체 개최지',
       view_schedule: '📅 일정', view_search: '🔍 논문 검색',
       view_insights: '📊 인사이트',
+      view_brief: '📋 브리프',
+      b_hint: '내일 일정을 미리 보는 페이지입니다. 인쇄 버튼으로 PDF로 저장할 수 있습니다.',
+      b_today: '오늘', b_tomorrow: '내일', b_none: '이 개최지에는 일정이 없습니다',
+      b_sessions: '내 일정', b_papers: '핀한 논문', b_first: '첫 일정', b_last: '마지막 종료',
+      b_conflict: '시간이 겹칩니다', b_gap: '여유 {d}', b_move: '이동',
+      b_print: '🖨 인쇄 · PDF 저장', b_copy: '📋 텍스트 복사', b_copied: '✓ 복사했습니다',
+      b_key: '놓치기 쉬운 주요 일정', b_key_note: '이 날의 구두 발표·초청 강연·포스터 세션 중 아직 핀하지 않은 것입니다.',
+      b_nowish: '이 날 핀한 일정이 아직 없습니다', b_nowish_hint: '일정 탭에서 카드나 논문을 길게 눌러 추가하세요.',
+      b_map: '🗺 지도', b_plan: '내 동선', b_untimed: '시간 미정',
       view_map: '🗺 지도', team_lbl: '팀 코드 (녹화 링크)', team_ph: '팀 코드 붙여넣기', team_on: '✓ 팀 녹화 링크 사용 중', team_bad: '코드가 맞지 않습니다', replay: '다시보기', replay_drive: '드라이브에서 다시보기', replay_folder: '드라이브 녹화 폴더 열기', replay_drive_note: '공유받은 사람만 열 수 있습니다.', replay_open: 'neurips.cc에서 다시보기', replay_note: '공식 페이지로 이동합니다. NeurIPS 등록 계정으로 로그인해야 하고, 녹화가 올라오기까지 시간이 걸리거나 녹화가 없는 세션도 있습니다.',
       m_title: '행사장 지도 (ICC Sydney)', m_desc: '건물 세 동이 2층(L2) 연결통로로 이어집니다. 전체 3D에서 층을 고르고, 평면도에서 방을 누르면 그 방의 일정이 나옵니다.',
       m_3d: '전체 3D', m_tap3d: '층을 누르면 그 층 평면도가 열립니다. 왼쪽이 남쪽(TikTok·Central), 오른쪽이 북쪽(Convention·Cockle Bay)입니다.', m_fac: '이 층의 편의시설',
@@ -106,6 +115,15 @@
       poster_at: 'Poster', all_locs: 'All venues',
       view_schedule: '📅 Schedule', view_search: '🔍 Paper search',
       view_insights: '📊 Insights',
+      view_brief: '📋 Brief',
+      b_hint: 'A one-page look at tomorrow before it starts. Use Print to save it as a PDF.',
+      b_today: 'Today', b_tomorrow: 'Tomorrow', b_none: 'No days at this venue',
+      b_sessions: 'My events', b_papers: 'Pinned papers', b_first: 'Starts', b_last: 'Ends',
+      b_conflict: 'These overlap', b_gap: '{d} free', b_move: 'Walk',
+      b_print: '🖨 Print · save PDF', b_copy: '📋 Copy as text', b_copied: '✓ Copied',
+      b_key: 'Worth a look', b_key_note: 'Orals, invited talks and poster sessions on this day that you have not pinned.',
+      b_nowish: 'Nothing pinned for this day yet', b_nowish_hint: 'Long-press any card or paper in Schedule to add it.',
+      b_map: '🗺 Map', b_plan: 'My route', b_untimed: 'No time set',
       view_map: '🗺 Map', team_lbl: 'Team code (recordings)', team_ph: 'Paste team code', team_on: '✓ Team recording links on', team_bad: 'That code did not work', replay: 'Replay', replay_drive: 'Watch the replay on Drive', replay_folder: 'Open the Drive recordings folder', replay_drive_note: 'Only people the folder is shared with can open it.', replay_open: 'Watch the replay on neurips.cc', replay_note: 'Opens the official page. You need to sign in with your NeurIPS registration; a recording can take a while to appear and some sessions have none.',
       m_title: 'Venue map (ICC Sydney)', m_desc: 'Three buildings joined by the Level 2 concourse. Pick a level in the 3D view, then tap a room on the plan to see what is on there.',
       m_3d: 'Whole 3D', m_tap3d: 'Tap a level to open its floor plan. Left is south (TikTok, Central); right is north (Convention, Cockle Bay).', m_fac: 'Facilities on this level',
@@ -357,7 +375,7 @@
     lang: params.get('lang') || localStorage.getItem('nips_lang') || 'en',
     loc: params.get('loc') || localStorage.getItem('nips_loc') || 'sydney',
     day: null,
-    view: /^(search|week|insights|map)$/.test(params.get('view')) ? params.get('view') : (/^(search|week|insights|map)$/.test(localStorage.getItem('nips_view')) && !params.get('day') && !params.get('open') ? localStorage.getItem('nips_view') : 'schedule'),
+    view: /^(search|week|insights|map|brief)$/.test(params.get('view')) ? params.get('view') : (/^(search|week|insights|map|brief)$/.test(localStorage.getItem('nips_view')) && !params.get('day') && !params.get('open') ? localStorage.getItem('nips_view') : 'schedule'),
     tz: params.get('tz') || localStorage.getItem('nips_tz') || 'local',
     chip: 'all',
     q: '',
@@ -527,6 +545,14 @@
       app.appendChild(renderFooter());
       return;
     }
+    if (state.view === 'brief') {
+      app.appendChild(renderLocTabs(true));
+      var bm = h('main', { class: 'timeline search-view', id: 'timeline' });
+      app.appendChild(bm);
+      renderBriefView(bm);
+      app.appendChild(renderFooter());
+      return;
+    }
     if (state.view === 'insights') {
       var im = h('main', { class: 'timeline search-view', id: 'timeline' });
       app.appendChild(im);
@@ -601,6 +627,7 @@
   function renderViewNav() {
     return h('div', { class: 'viewnav-wrap' }, [h('nav', { class: 'viewnav' }, [
       h('button', { class: state.view === 'schedule' ? 'on' : '', onclick: function () { if (state.view !== 'schedule') setView('schedule'); } }, [t('view_schedule')]),
+      h('button', { class: state.view === 'brief' ? 'on' : '', onclick: function () { if (state.view !== 'brief') { BRF.day = null; setView('brief'); } } }, [t('view_brief')]),
       h('button', { class: state.view === 'week' ? 'on' : '', onclick: function () { if (state.view !== 'week') setView('week'); } }, [t('view_week')]),
       h('button', { class: state.view === 'search' ? 'on' : '', onclick: function () { if (state.view !== 'search') setView('search'); } }, [t('view_search')]),
       h('button', { class: state.view === 'map' ? 'on' : '', onclick: function () { if (state.view !== 'map') setView('map'); } }, [t('view_map')]),
@@ -2135,6 +2162,176 @@
     o.push('</svg>');
     return o.join('');
   }
+  // ---------------- daily brief ----------------
+  var BRF = { day: null };
+  function hm2m(s) { var p = (s || '').split(':'); return p.length === 2 ? (+p[0]) * 60 + (+p[1]) : -1; }
+  function durLabel(m) {
+    var hh = Math.floor(m / 60), mm = m % 60;
+    if (state.lang === 'ko') return (hh ? hh + '시간' : '') + (mm ? (hh ? ' ' : '') + mm + '분' : (hh ? '' : '0분'));
+    return (hh ? hh + ' h' : '') + (mm ? (hh ? ' ' : '') + mm + ' min' : (hh ? '' : '0 min'));
+  }
+  // tomorrow at this venue, or the next day that still lies ahead
+  function briefDefaultDay() {
+    var days = locDays(state.loc);
+    if (!days.length) return '';
+    var now = nowInLoc(state.loc);
+    for (var i = 0; i < days.length; i++) {
+      if (days[i].date === now.date) return (days[i + 1] || days[i]).day;
+      if (days[i].date > now.date) return days[i].day;
+    }
+    return days[days.length - 1].day;
+  }
+  function renderBriefView(main) {
+    var view = h('div', { class: 'sv bf-view' });
+    main.appendChild(view);
+    var days = locDays(state.loc);
+    if (!days.length) { view.appendChild(h('div', { class: 'empty' }, [t('b_none')])); return; }
+    if (!days.some(function (d) { return d.day === BRF.day; })) BRF.day = briefDefaultDay();
+    var day = days.find(function (d) { return d.day === BRF.day; }) || days[0];
+    var now = nowInLoc(state.loc);
+    var todayIdx = days.findIndex(function (d) { return d.date === now.date; });
+    function redraw() { var y = window.scrollY; main.innerHTML = ''; renderBriefView(main); window.scrollTo(0, y); }
+
+    // ---- day picker
+    view.appendChild(h('div', { class: 'chips bf-days' }, days.map(function (d, i) {
+      var mark = todayIdx >= 0 && i === todayIdx ? t('b_today') : (todayIdx >= 0 && i === todayIdx + 1 ? t('b_tomorrow') : '');
+      return h('button', {
+        class: 'chip' + (d.day === day.day ? ' on' : ''),
+        onclick: function () { if (BRF.day !== d.day) { BRF.day = d.day; redraw(); window.scrollTo(0, 0); } }
+      }, [loc(d.label) + (mark ? ' · ' + mark : '')]);
+    })));
+
+    var items = wishDayItems(day);
+    var nPapers = items.reduce(function (a, it) { return a + it.papers.length; }, 0);
+    var timed = items.filter(function (it) { return it.ev.start; });
+    var lastEnd = '';
+    timed.forEach(function (it) { if (it.ev.end && !it.ev.endNextDay && it.ev.end > lastEnd) lastEnd = it.ev.end; });
+
+    // ---- header + numbers
+    view.appendChild(h('div', { class: 'bf-head' }, [
+      h('h2', null, [loc(day.dateFull)]),
+      h('div', { class: 'bf-sub' }, [
+        (day.note ? loc(day.note) + ' · ' : '') + loc((LOCS[state.loc] || {}).name) + ' · ' + tzAbbr(state.loc)
+      ]),
+      h('div', { class: 'bf-stats' }, [
+        ['⭐', String(items.length), t('b_sessions')],
+        ['📄', String(nPapers), t('b_papers')],
+        timed.length ? ['⏰', fmtT(timed[0].ev.start, day.loc), t('b_first')] : null,
+        lastEnd ? ['🏁', fmtT(lastEnd, day.loc), t('b_last')] : null
+      ].filter(Boolean).map(function (s) {
+        return h('div', { class: 'bf-stat' }, [
+          h('b', null, [s[0] + ' ' + s[1]]), h('span', null, [s[2]])
+        ]);
+      }))
+    ]));
+
+    // ---- actions
+    function briefText() {
+      var L = [loc(day.dateFull) + (day.note ? ' — ' + loc(day.note) : '')];
+      items.forEach(function (it) {
+        L.push('');
+        L.push((fmtRange(it.ev, day.loc, '+1') || t('b_untimed')) + '  ' + loc(it.ev.title) +
+          (it.ev.room ? '  @ ' + roomWithFloor(it.ev.room) : ''));
+        it.papers.slice().sort(function (a, b) { return (a.time || a.pos || '').localeCompare(b.time || b.pos || ''); })
+          .forEach(function (w) {
+            L.push('   · ' + (w.pos ? '[' + w.pos + '] ' : '') + (w.time ? w.time + ' ' : '') +
+              ((state.lang === 'ko' && w.ko) ? w.ko : (w.en || '')));
+          });
+      });
+      return L.join('\n');
+    }
+    var copyBtn = h('button', { class: 'now-btn ghost', onclick: function () {
+      var txt = briefText();
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () {
+        copyBtn.textContent = t('b_copied');
+        setTimeout(function () { copyBtn.textContent = t('b_copy'); }, 1600);
+      }, function () { window.prompt(t('b_copy'), txt); });
+    } }, [t('b_copy')]);
+    view.appendChild(h('div', { class: 'bf-acts' }, [
+      h('button', { class: 'now-btn', onclick: function () { window.print(); } }, [t('b_print')]),
+      copyBtn,
+      (state.loc === 'sydney' && items.length) ? h('button', { class: 'now-btn ghost', onclick: function () { openMap(null, day.day, 'route'); } }, [t('b_plan')]) : null
+    ]));
+
+    // ---- clashes
+    var clash = [];
+    for (var i = 0; i < items.length; i++) {
+      for (var j = i + 1; j < items.length; j++) {
+        var a = items[i].ev, b = items[j].ev;
+        if (!a.start || !a.end || !b.start || !b.end || a.endNextDay || b.endNextDay) continue;
+        if (hm2m(a.end) - hm2m(a.start) > 360 || hm2m(b.end) - hm2m(b.start) > 360) continue;  // all-day desks etc.
+        if (hm2m(a.start) < hm2m(b.end) && hm2m(b.start) < hm2m(a.end)) clash.push([a, b]);
+      }
+    }
+    if (clash.length) {
+      view.appendChild(h('div', { class: 'bf-clash' }, [h('b', null, ['⚠️ ' + t('b_conflict')])].concat(
+        clash.map(function (p) {
+          return h('div', null, [fmtRange(p[0], day.loc, '') + ' ' + loc(p[0].title) + '  ↔  ' + fmtRange(p[1], day.loc, '') + ' ' + loc(p[1].title)]);
+        })
+      )));
+    }
+
+    // ---- my day
+    if (!items.length) {
+      view.appendChild(h('div', { class: 'empty' }, [
+        t('b_nowish'), h('div', { class: 'bf-sub' }, [t('b_nowish_hint')])
+      ]));
+    }
+    var prevRoom = null, prevEnd = -1, prevStart = null;
+    items.forEach(function (it) {
+      var e = it.ev;
+      var concurrent = !!e.start && e.start === prevStart;   // same slot: a choice, not a walk
+      if (e.start && prevEnd >= 0 && !concurrent) {
+        var gap = hm2m(e.start) - prevEnd;
+        if (gap >= 45) view.appendChild(h('div', { class: 'bf-gap' }, [t('b_gap').replace('{d}', durLabel(gap))]));
+      }
+      var mv = (state.loc === 'sydney' && !concurrent) ? moveHint(placeOf(prevRoom), placeOf(e.room)) : '';
+      var papers = it.papers.slice().sort(function (a, b) { return (a.time || a.pos || '').localeCompare(b.time || b.pos || ''); });
+      view.appendChild(h('div', { class: 'bf-item' }, [
+        h('div', { class: 'bf-time' }, [fmtRange(e, day.loc, ' ⁺¹') || t('b_untimed')]),
+        h('div', { class: 'bf-body' }, [
+          h('div', { class: 'bf-ttl' }, [loc(e.title)]),
+          h('div', { class: 'bf-meta' }, [loc(e.typeName) + (e.room ? ' · ' + roomWithFloor(e.room) : '')]),
+          (e.posterLoc && e.posterLoc.length) ? h('div', { class: 'bf-meta' }, ['📍 ' + e.posterLoc.join(' / ')]) : null,
+          mv ? h('div', { class: 'bf-move' }, ['🚶 ' + t('b_move') + ': ' + mv]) : null,
+          papers.length ? h('ul', { class: 'bf-papers' }, papers.map(function (w) {
+            return h('li', null, [
+              (w.pos || w.time) ? h('span', { class: 'bf-pos' }, [[w.time, w.pos].filter(Boolean).join(' · ')]) : null,
+              h('span', null, [(state.lang === 'ko' && w.ko) ? w.ko : (w.en || w.id)])
+            ]);
+          })) : null,
+          (state.loc === 'sydney' && e.room) ? h('button', {
+            class: 'now-btn ghost bf-mapbtn', onclick: function () { openMap(e.room, day.day, 'place'); }
+          }, [t('b_map')]) : null
+        ])
+      ]));
+      if (e.room && !concurrent) prevRoom = e.room;
+      if (e.start) prevStart = e.start;
+      if (e.end && !e.endNextDay) prevEnd = Math.max(prevEnd, hm2m(e.end));
+    });
+
+    // ---- what else is on
+    var KEY = { 'oral-session': 1, 'invited-talk': 1, 'poster-session': 1, award: 1, 'test-of-time': 1, 'town-hall': 1, 'creative-ai': 1 };
+    var pinned = {};
+    items.forEach(function (it) { pinned[it.ev.id] = 1; });
+    var key = day.events.filter(function (e) { return KEY[e.type] && !pinned[e.id]; });
+    if (key.length) {
+      var box = h('div', { class: 'bf-key' }, [
+        h('h3', null, [t('b_key')]),
+        h('div', { class: 'bf-sub' }, [t('b_key_note')])
+      ]);
+      key.forEach(function (e) {
+        box.appendChild(h('div', { class: 'bf-krow', onclick: function () { state.day = day.day; setView('schedule'); } }, [
+          h('span', { class: 'bf-ktime' }, [fmtRange(e, day.loc, '') || '—']),
+          h('span', { class: 'bf-kttl' }, [loc(e.title)]),
+          h('span', { class: 'bf-kroom' }, [e.room ? roomWithFloor(e.room) : ''])
+        ]));
+      });
+      view.appendChild(box);
+    }
+    view.appendChild(h('div', { class: 'bf-sub bf-foot' }, [t('b_hint')]));
+  }
+
   function renderMapView(main) {
     var view = h('div', { class: 'sv vm-view' });
     main.appendChild(view);
