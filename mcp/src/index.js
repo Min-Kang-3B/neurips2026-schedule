@@ -517,7 +517,9 @@ export default {
     // returned only to callers that present the team code (wrangler secret REPLAY_CODE).
     const rp = url.pathname.match(/^\/api\/replay\/([a-z0-9]{20,40})\/?$/);
     if (rp) {
-      if (req.method !== 'GET' || !env.REPLAY_CODE || rp[1] !== env.REPLAY_CODE) return json({ error: 'not found' }, 404, cors(req, env));
+      // allowed: the team code, or a wishlist sync code on the allow-list (wrangler secret REPLAY_SYNC_CODES, comma-separated)
+      const okCodes = [env.REPLAY_CODE].concat(String(env.REPLAY_SYNC_CODES || '').split(',')).map(c => (c || '').trim()).filter(Boolean);
+      if (req.method !== 'GET' || okCodes.indexOf(rp[1]) < 0) return json({ error: 'not found' }, 404, cors(req, env));
       const row = await env.DB.prepare('SELECT doc FROM wish WHERE code = ?').bind('__replay__').first();
       let doc = {};
       try { doc = JSON.parse((row && row.doc) || '{}'); } catch (e) { /* empty */ }

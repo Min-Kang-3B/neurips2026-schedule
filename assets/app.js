@@ -756,12 +756,16 @@
   var REPLAY = {};
   try { REPLAY = JSON.parse(localStorage.getItem('nips_replay') || '{}') || {}; } catch (e) { REPLAY = {}; }
   function loadReplay(code) {
-    code = code || localStorage.getItem('nips_team') || '';
+    code = code || localStorage.getItem('nips_team') || sync.code || '';
     if (PUBLIC_MIRROR || !SYNC_API || !/^[a-z0-9]{20,40}$/.test(code)) return Promise.resolve(false);
     return fetch(SYNC_API + '/api/replay/' + code, { cache: 'no-store' }).then(function (r) {
-      if (!r.ok) { if (r.status === 404 && code === localStorage.getItem('nips_team')) { localStorage.removeItem('nips_team'); localStorage.removeItem('nips_replay'); REPLAY = {}; } return false; }
+      if (!r.ok) {
+        if (r.status === 404 && code === localStorage.getItem('nips_team')) localStorage.removeItem('nips_team');
+        if (r.status === 404 && (code === sync.code || !sync.code)) { localStorage.removeItem('nips_replay'); REPLAY = {}; }
+        return false;
+      }
       return r.json().then(function (d) {
-        REPLAY = d || {}; localStorage.setItem('nips_team', code); localStorage.setItem('nips_replay', JSON.stringify(REPLAY));
+        REPLAY = d || {}; if (code !== sync.code) localStorage.setItem('nips_team', code); localStorage.setItem('nips_replay', JSON.stringify(REPLAY));
         return true;
       });
     }).catch(function () { return false; });
@@ -1081,17 +1085,19 @@
       var input = h('input', { type: 'text', placeholder: t('sync_code_ph'), autocomplete: 'off', spellcheck: 'false' });
       var msg = h('span', { class: 'sync-msg' });
       body.appendChild(h('button', { class: 'now-btn', onclick: function () {
-        linkSync(newSyncCode()).then(function () { render(); openSyncBox(); });
+        linkSync(newSyncCode()).then(function () { loadReplay(); render(); openSyncBox(); });
       } }, [t('sync_new')]));
       body.appendChild(h('div', { class: 'sync-have' }, [
         h('span', null, [t('sync_have')]), input,
         h('button', { class: 'sync-copy', onclick: function () {
           var c = input.value.trim().toLowerCase();
           if (!CODE_RE.test(c)) { msg.textContent = t('sync_bad'); return; }
-          linkSync(c).then(function () { render(); openSyncBox(); });
+          linkSync(c).then(function () { return loadReplay(); }).then(function () { render(); openSyncBox(); });
         } }, [t('sync_link')]), msg
       ]));
     }
+    var replayOn = !!(REPLAY.folder || Object.keys(REPLAY.events || {}).length || localStorage.getItem('nips_replay'));
+    if (replayOn) { body.appendChild(h('div', { class: 'sync-msg' }, [t('team_on')])); box.appendChild(body); return box; }
     var tin = h('input', { type: 'text', placeholder: t('team_ph'), autocomplete: 'off', spellcheck: 'false' });
     var tmsg = h('span', { class: 'sync-msg' }, [localStorage.getItem('nips_team') ? t('team_on') : '']);
     body.appendChild(h('div', { class: 'sync-have' }, [
