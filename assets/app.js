@@ -36,7 +36,7 @@
       poster_at: '포스터', all_locs: '전체 개최지',
       view_schedule: '📅 일정', view_search: '🔍 논문 검색',
       view_insights: '📊 인사이트',
-      view_map: '🗺 지도', replay: '다시보기', replay_drive: '드라이브에서 다시보기', replay_folder: '드라이브 녹화 폴더 열기', replay_drive_note: '공유받은 사람만 열 수 있습니다.', replay_open: 'neurips.cc에서 다시보기', replay_note: '공식 페이지로 이동합니다. NeurIPS 등록 계정으로 로그인해야 하고, 녹화가 올라오기까지 시간이 걸리거나 녹화가 없는 세션도 있습니다.',
+      view_map: '🗺 지도', team_lbl: '팀 코드 (녹화 링크)', team_ph: '팀 코드 붙여넣기', team_on: '✓ 팀 녹화 링크 사용 중', team_bad: '코드가 맞지 않습니다', replay: '다시보기', replay_drive: '드라이브에서 다시보기', replay_folder: '드라이브 녹화 폴더 열기', replay_drive_note: '공유받은 사람만 열 수 있습니다.', replay_open: 'neurips.cc에서 다시보기', replay_note: '공식 페이지로 이동합니다. NeurIPS 등록 계정으로 로그인해야 하고, 녹화가 올라오기까지 시간이 걸리거나 녹화가 없는 세션도 있습니다.',
       m_title: '행사장 지도 (ICC Sydney)', m_desc: '건물 세 동이 2층(L2) 연결통로로 이어집니다. 전체 3D에서 층을 고르고, 평면도에서 방을 누르면 그 방의 일정이 나옵니다.',
       m_3d: '전체 3D', m_tap3d: '층을 누르면 그 층 평면도가 열립니다. 왼쪽이 남쪽(TikTok·Central), 오른쪽이 북쪽(Convention·Cockle Bay)입니다.', m_fac: '이 층의 편의시설',
       m_legend: '⇅ 에스컬레이터·계단 · L 리프트 · WC 화장실 · ⭐ 위시리스트 · 빨간 테두리 = 진행 중 · 옅은 칸 = 로비·통로 · 회색 = 비공개 구역. 왼쪽이 남쪽, 오른쪽이 북쪽입니다.', m_l_plans: 'ICC 공식 평면도', m_all: '전체', m_l_this: '이 층 공식 평면도(원본) 열기',
@@ -106,7 +106,7 @@
       poster_at: 'Poster', all_locs: 'All venues',
       view_schedule: '📅 Schedule', view_search: '🔍 Paper search',
       view_insights: '📊 Insights',
-      view_map: '🗺 Map', replay: 'Replay', replay_drive: 'Watch the replay on Drive', replay_folder: 'Open the Drive recordings folder', replay_drive_note: 'Only people the folder is shared with can open it.', replay_open: 'Watch the replay on neurips.cc', replay_note: 'Opens the official page. You need to sign in with your NeurIPS registration; a recording can take a while to appear and some sessions have none.',
+      view_map: '🗺 Map', team_lbl: 'Team code (recordings)', team_ph: 'Paste team code', team_on: '✓ Team recording links on', team_bad: 'That code did not work', replay: 'Replay', replay_drive: 'Watch the replay on Drive', replay_folder: 'Open the Drive recordings folder', replay_drive_note: 'Only people the folder is shared with can open it.', replay_open: 'Watch the replay on neurips.cc', replay_note: 'Opens the official page. You need to sign in with your NeurIPS registration; a recording can take a while to appear and some sessions have none.',
       m_title: 'Venue map (ICC Sydney)', m_desc: 'Three buildings joined by the Level 2 concourse. Pick a level in the 3D view, then tap a room on the plan to see what is on there.',
       m_3d: 'Whole 3D', m_tap3d: 'Tap a level to open its floor plan. Left is south (TikTok, Central); right is north (Convention, Cockle Bay).', m_fac: 'Facilities on this level',
       m_legend: '⇅ escalators/stairs · L lift · WC toilets · ⭐ wishlist · red outline = on now · pale = foyers/corridors · grey = not public. South on the left, north on the right.', m_l_plans: 'Official ICC floor plans', m_all: 'All', m_l_this: 'Open the official plan for this level',
@@ -750,10 +750,22 @@
     var off = links.find(function (l) { return /neurips\.cc\/virtual/.test(l.url); });
     return off ? off.url : '';
   }
-  // Team mirror only (not the public ark1st mirror): a Drive link per session, or the shared folder, from data/replay.js.
-  // Access is controlled by Drive sharing; nothing is hosted in this repo.
-  var REPLAY = window.NIPS_REPLAY || {};
+  // Team mirror only (not the public ark1st mirror): Drive links per session, or one shared folder.
+  // The links are NOT in this repo: they come from the private worker and only for someone who entered the team code.
   var PUBLIC_MIRROR = /(^|\.)ark1st\.github\.io$/.test(location.hostname);
+  var REPLAY = {};
+  try { REPLAY = JSON.parse(localStorage.getItem('nips_replay') || '{}') || {}; } catch (e) { REPLAY = {}; }
+  function loadReplay(code) {
+    code = code || localStorage.getItem('nips_team') || '';
+    if (PUBLIC_MIRROR || !SYNC_API || !/^[a-z0-9]{20,40}$/.test(code)) return Promise.resolve(false);
+    return fetch(SYNC_API + '/api/replay/' + code, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) { if (r.status === 404 && code === localStorage.getItem('nips_team')) { localStorage.removeItem('nips_team'); localStorage.removeItem('nips_replay'); REPLAY = {}; } return false; }
+      return r.json().then(function (d) {
+        REPLAY = d || {}; localStorage.setItem('nips_team', code); localStorage.setItem('nips_replay', JSON.stringify(REPLAY));
+        return true;
+      });
+    }).catch(function () { return false; });
+  }
   function driveUrl(e) {
     if (PUBLIC_MIRROR) return '';
     return (REPLAY.events || {})[e.id] || REPLAY.folder || '';
@@ -1080,6 +1092,14 @@
         } }, [t('sync_link')]), msg
       ]));
     }
+    var tin = h('input', { type: 'text', placeholder: t('team_ph'), autocomplete: 'off', spellcheck: 'false' });
+    var tmsg = h('span', { class: 'sync-msg' }, [localStorage.getItem('nips_team') ? t('team_on') : '']);
+    body.appendChild(h('div', { class: 'sync-have' }, [
+      h('span', null, [t('team_lbl')]), tin,
+      h('button', { class: 'sync-copy', onclick: function () {
+        loadReplay(tin.value.trim().toLowerCase()).then(function (ok) { tmsg.textContent = ok ? t('team_on') : t('team_bad'); if (ok) tin.value = ''; });
+      } }, [t('sync_link')]), tmsg
+    ]));
     box.appendChild(body);
     return box;
   }
@@ -2318,6 +2338,7 @@
   }
   render();
   pullWish();
+  loadReplay();
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') pullWish(); });
   setInterval(function () { if (document.visibilityState === 'visible') pullWish(); }, 60000);
 

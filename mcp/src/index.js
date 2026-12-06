@@ -3,6 +3,7 @@
 //   POST /mcp/<syncCode>   MCP endpoint (paper search + wishlist tools for that sync code)
 //   POST /mcp              MCP endpoint without wishlist tools
 //   GET|PUT /api/wish/<syncCode>   wishlist sync for the schedule site
+//   GET /api/replay/<teamCode>      team-only replay (Drive) links
 //
 // Data: D1 (papers/events seeded by scripts/build_d1.py, wish table for synced wishlists),
 // paper embeddings fetched from the site (data/search/emb.bin), query embeddings from Workers AI
@@ -512,6 +513,16 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req, env) });
+    // Team-only replay links (Drive URLs). Kept out of the public repo: stored in D1 under a reserved key,
+    // returned only to callers that present the team code (wrangler secret REPLAY_CODE).
+    const rp = url.pathname.match(/^\/api\/replay\/([a-z0-9]{20,40})\/?$/);
+    if (rp) {
+      if (req.method !== 'GET' || !env.REPLAY_CODE || rp[1] !== env.REPLAY_CODE) return json({ error: 'not found' }, 404, cors(req, env));
+      const row = await env.DB.prepare('SELECT doc FROM wish WHERE code = ?').bind('__replay__').first();
+      let doc = {};
+      try { doc = JSON.parse((row && row.doc) || '{}'); } catch (e) { /* empty */ }
+      return json({ folder: doc.folder || '', events: doc.events || {} }, 200, { ...cors(req, env), 'Cache-Control': 'no-store' });
+    }
     const m = url.pathname.match(/^\/(mcp|api\/wish)(?:\/([^/]+))?\/?$/);
     if (m) {
       const code = m[2] ? m[2].toLowerCase() : null;
