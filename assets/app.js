@@ -36,6 +36,13 @@
       poster_at: '포스터', all_locs: '전체 개최지',
       view_schedule: '📅 일정', view_search: '🔍 논문 검색',
       view_insights: '📊 인사이트',
+      view_map: '🗺 지도',
+      m_title: '행사장 지도 (ICC Sydney)', m_desc: '건물 세 동이 2층(L2) 연결통로로 이어집니다. 칸을 누르면 그 장소의 일정이 나옵니다.',
+      m_places: '장소별 일정', m_route: '⭐ 내 동선', m_pick: '위 약도에서 장소를 누르세요.', m_now: '지금 진행 중', m_none: '이 날 이 장소에는 일정이 없습니다.',
+      m_route_empty: '이 날 위시리스트가 비어 있습니다. 일정이나 논문을 길게 눌러 추가하세요.', m_move: '이동', m_same: '같은 장소',
+      m_conc: '↔ L2 연결통로 (Pedestrian Concourse): 세 건물 사이는 이 층으로 이동', m_only: '지도는 시드니 행사장만 지원합니다.',
+      m_note: '안내판을 바탕으로 직접 그린 층별 약도입니다. 방의 실제 위치·거리는 반영하지 않았고, 포스터 보드의 홀 안 위치는 현장 안내를 확인하세요.',
+      m_open: '🗺 지도에서 보기', m_route_btn: '🗺 동선 지도', m_ev: '개', m_posters: '포스터', m_unknown: '장소 미확인',
       i_title: '리뷰·포스터 인사이트', i_desc: '본회의 논문 {n}편의 공개 OpenReview 점수(1–6)와 포스터 {m}편의 AI 요약을 모았습니다.',
       i_note: '점수는 최종(리버틀 후) 리뷰 기준입니다. 같은 기관의 다른 표기는 따로 셉니다. 데이터셋은 포스터 AI 요약에서 추출해 누락·오류가 있을 수 있습니다.',
       i_dist: '점수 분포', i_kinds: '발표 형식별 점수', i_sub: '세부 점수(1–4)', i_areas: '분야별', i_contro: '의견이 갈린 논문',
@@ -96,6 +103,13 @@
       poster_at: 'Poster', all_locs: 'All venues',
       view_schedule: '📅 Schedule', view_search: '🔍 Paper search',
       view_insights: '📊 Insights',
+      view_map: '🗺 Map',
+      m_title: 'Venue map (ICC Sydney)', m_desc: 'Three buildings joined by the Level 2 concourse. Tap a block to see what is on there.',
+      m_places: 'By place', m_route: '⭐ My route', m_pick: 'Tap a place on the map above.', m_now: 'On now', m_none: 'Nothing scheduled here on this day.',
+      m_route_empty: 'Your wishlist is empty for this day. Long-press a session or paper to add it.', m_move: 'Move', m_same: 'same place',
+      m_conc: '↔ Level 2 Pedestrian Concourse: walk between the buildings on this level', m_only: 'The map covers the Sydney venue only.',
+      m_note: 'A level-by-level sketch drawn from the venue signage. It does not show exact room positions or distances; check on-site signs for poster board positions inside the halls.',
+      m_open: '🗺 Show on map', m_route_btn: '🗺 Route map', m_ev: '', m_posters: 'Posters', m_unknown: 'place unknown',
       i_title: 'Review & poster insights', i_desc: 'Public OpenReview scores (1–6) for {n} main-track papers and AI summaries of {m} posters.',
       i_note: 'Scores are final (post-rebuttal) reviews. Institution name variants are counted separately. Datasets come from AI poster summaries and may be incomplete.',
       i_dist: 'Score distribution', i_kinds: 'By presentation type', i_sub: 'Sub-scores (1–4)', i_areas: 'By area', i_contro: 'Most controversial',
@@ -257,20 +271,47 @@
     el.addEventListener('contextmenu', function (ev) { if (fired || timer) ev.preventDefault(); });
   }
 
-  // room -> COEX floor (from media.icml.cc/Conferences/ICML2026/coex_map.svg)
-  function floorOf(room) {
+  // ---------------- venue model: ICC Sydney (three buildings joined by the Level 2 concourse) ----------------
+  var VENUE = {
+    blds: {
+      T: { ko: 'TikTok 엔터테인먼트 센터', en: 'TikTok Entertainment Centre', short: 'TikTok' },
+      E: { ko: '전시장 (Exhibition Centre)', en: 'Exhibition Centre', short: 'Exhibition' },
+      C: { ko: '컨벤션 센터 (Convention Centre)', en: 'Convention Centre', short: 'Convention' }
+    },
+    levels: ['6', '5', '4', '3', '2', '1', 'G'],
+    zones: {
+      T6: 'Doors 11–16', T4: 'Doors 5–10 · Function Room 2', T3: 'Function Room 1', T2: 'Doors 1–4', TG: 'Theatre Entry',
+      E5: 'Meeting Rooms E5.1–E5.10', E4: 'Halls 5–7 · Event Deck', E3: 'Meeting Rooms E3.1–E3.10', E2: 'Concourse · Service Desk', E1: 'Halls 1–4 (Posters)',
+      C5: 'Grand Ballroom', C4: 'C4.1–C4.11', C3: 'C3.1–C3.6 · Cockle Bay', C2: 'Pyrmont Theatre · Parkside · Darling Harbour Theatre · C2.1–C2.6', CG: 'Main Entrance · Service Desk'
+    }
+  };
+  // room name (as neurips.cc prints it) -> zone id like "C3"; null for other venues / unknown rooms
+  function placeOf(room) {
+    if (!room) return null;
+    var r = room.toLowerCase().trim(), m;
+    if (r.indexOf('tiktok') >= 0) return 'T2';
+    if (/^hall\s*[1-4]\b/.test(r)) return 'E1';
+    if (/^hall\s*[5-7]\b/.test(r)) return 'E4';
+    if ((m = r.match(/^e([35])\.\d/))) return 'E' + m[1];
+    if (r.indexOf('exhibition centre level 2') >= 0) return 'E2';
+    if (r.indexOf('grand ballroom') === 0) return 'C5';
+    if ((m = r.match(/^c([234])(\.\d{1,2}|\d)(?!\d)/))) return 'C' + m[1];
+    if (r.indexOf('cockle bay') >= 0) return 'C3';
+    if (/pyrmont|parkside|darling harbour theatre|the gallery/.test(r)) return 'C2';
+    if (r.indexOf('icc main entrance') >= 0) return 'CG';
     return null;
-    /* eslint-disable no-unreachable */
-    var r = room.toLowerCase();
-    if (r.indexOf('hall c') >= 0) return '4F';
-    if (r.indexOf('hall d') >= 0 || r.indexOf('auditorium') >= 0 || r.indexOf('hall e') >= 0) return '3F';
-    if (r.indexOf('asem') >= 0) return '2F';
-    if (r.indexOf('hall a') >= 0 || r.indexOf('hall b') >= 0 || r.indexOf('grand ballroom') >= 0) return '1F';
-    var m = r.match(/room\s*e\d/) || (r.indexOf('room e') >= 0 ? ['e'] : null);
-    if (m) return '3F';
-    var n = r.match(/room\s*(\d)\d{2}/);
-    if (n) return n[1] + 'F';
-    return null;
+  }
+  function zoneLabel(z) { return VENUE.blds[z[0]].short + ' ' + (z[1] === 'G' ? 'G' : 'L' + z[1]); }
+  function floorOf(room) { var z = placeOf(room); return z ? zoneLabel(z) : null; }
+  // how to get from zone a to zone b (levels + the L2 concourse that links the buildings)
+  function moveHint(a, b) {
+    if (!a || !b || a === b) return '';
+    var ko = state.lang === 'ko', lv = function (z) { return z[1] === 'G' ? 'G' : 'L' + z[1]; };
+    if (a[0] === b[0]) return VENUE.blds[a[0]].short + ' ' + lv(a) + ' → ' + lv(b) + (ko ? ' (같은 건물, 층 이동)' : ' (same building)');
+    var parts = [VENUE.blds[a[0]].short + ' ' + lv(a)];
+    parts.push(ko ? 'L2 연결통로' : 'L2 concourse');
+    parts.push(VENUE.blds[b[0]].short + ' ' + lv(b));
+    return parts.join(' → ');
   }
   function roomWithFloor(room) {
     var f = floorOf(room);
@@ -289,7 +330,7 @@
     lang: params.get('lang') || localStorage.getItem('nips_lang') || 'en',
     loc: params.get('loc') || localStorage.getItem('nips_loc') || 'sydney',
     day: null,
-    view: /^(search|week|insights)$/.test(params.get('view')) ? params.get('view') : (/^(search|week|insights)$/.test(localStorage.getItem('nips_view')) && !params.get('day') && !params.get('open') ? localStorage.getItem('nips_view') : 'schedule'),
+    view: /^(search|week|insights|map)$/.test(params.get('view')) ? params.get('view') : (/^(search|week|insights|map)$/.test(localStorage.getItem('nips_view')) && !params.get('day') && !params.get('open') ? localStorage.getItem('nips_view') : 'schedule'),
     tz: params.get('tz') || localStorage.getItem('nips_tz') || 'local',
     chip: 'all',
     q: '',
@@ -452,6 +493,13 @@
       app.appendChild(renderFooter());
       return;
     }
+    if (state.view === 'map') {
+      var mm = h('main', { class: 'timeline search-view', id: 'timeline' });
+      app.appendChild(mm);
+      renderMapView(mm);
+      app.appendChild(renderFooter());
+      return;
+    }
     if (state.view === 'insights') {
       var im = h('main', { class: 'timeline search-view', id: 'timeline' });
       app.appendChild(im);
@@ -528,6 +576,7 @@
       h('button', { class: state.view === 'schedule' ? 'on' : '', onclick: function () { if (state.view !== 'schedule') setView('schedule'); } }, [t('view_schedule')]),
       h('button', { class: state.view === 'week' ? 'on' : '', onclick: function () { if (state.view !== 'week') setView('week'); } }, [t('view_week')]),
       h('button', { class: state.view === 'search' ? 'on' : '', onclick: function () { if (state.view !== 'search') setView('search'); } }, [t('view_search')]),
+      h('button', { class: state.view === 'map' ? 'on' : '', onclick: function () { if (state.view !== 'map') setView('map'); } }, [t('view_map')]),
       h('button', { class: state.view === 'insights' ? 'on' : '', onclick: function () { if (state.view !== 'insights') setView('insights'); } }, [t('view_insights')])
     ])]);
   }
@@ -725,16 +774,12 @@
     return card;
   }
 
-  // ---------------- wishlist day view ----------------
-  function renderWishDay(main, day) {
-    main.appendChild(h('div', { class: 'date-heading' }, [loc(day.dateFull) + ' — ⭐ ' + t('wish')]));
-
-    // pinned events on this day
-    var items = [];   // {start, ev, papers:[...]}
+  // pinned events + sessions of pinned papers on one day, in time order -> [{ev, papers:[...]}]
+  function wishDayItems(day) {
+    var items = [];
     day.events.forEach(function (e) {
       if (wish.events[e.id]) items.push({ ev: e, papers: [] });
     });
-    // pinned papers whose session is on this day
     Object.keys(wish.papers).forEach(function (pid) {
       var w = wish.papers[pid];
       var hit = w.s && EV_INDEX[w.s];
@@ -743,11 +788,18 @@
       if (!found) { found = { ev: hit.ev, papers: [] }; items.push(found); }
       found.papers.push(Object.assign({ id: pid }, w));
     });
+    items.sort(function (a, b) { return (a.ev.start || '').localeCompare(b.ev.start || ''); });
+    return items;
+  }
+  // ---------------- wishlist day view ----------------
+  function renderWishDay(main, day) {
+    main.appendChild(h('div', { class: 'date-heading' }, [loc(day.dateFull) + ' — ⭐ ' + t('wish')]));
+
+    var items = wishDayItems(day);
     if (!items.length) {
       main.appendChild(h('div', { class: 'empty' }, [t('wish_empty')]));
       return;
     }
-    items.sort(function (a, b) { return (a.ev.start || '').localeCompare(b.ev.start || ''); });
 
     // route strip: time + room(floor) hops
     var hops = [];
@@ -759,7 +811,8 @@
     if (hops.length > 1 || (hops.length === 1 && items.length)) {
       main.appendChild(h('div', { class: 'route-strip' }, [
         h('span', { class: 'route-label' }, [t('route')]),
-        h('span', { class: 'route-hops' }, [hops.join('  →  ')])
+        h('span', { class: 'route-hops' }, [hops.join('  →  ')]),
+        day.loc === 'sydney' ? h('button', { class: 'now-btn route-map', onclick: function () { openMap(null, day.day, 'route'); } }, [t('m_route_btn')]) : null
       ]));
     }
 
@@ -877,6 +930,7 @@
       h('h2', null, [t('wk_title')]),
       h('p', null, [t('wk_desc')]),
       h('div', { class: 'wk-meta' }, [loc(LOCS[locId].name) + ' · ' + tzAbbr(locId)]),
+      locId === 'sydney' ? h('button', { class: 'now-btn', onclick: function () { openMap(null, null, 'route'); } }, [t('m_route_btn')]) : null,
       SYNC_API ? renderSyncBox() : null
     ]));
 
@@ -1099,7 +1153,9 @@
           h('span', null, ['🗓 ' + loc(day.dateFull)]),
           times ? h('span', null, ['🕐 ' + times + ' ' + tzAbbr(day.loc)]) : null,
           h('span', null, ['🌏 ' + loc(LOCS[day.loc].name)]),
-          e.room ? h('span', null, ['📍 ' + roomWithFloor(e.room)]) : null,
+          e.room ? (placeOf(e.room)
+            ? h('button', { class: 'meta-map', title: t('m_open'), onclick: function () { close(); openMap(e.room, day.day, 'place'); } }, ['📍 ' + roomWithFloor(e.room) + ' ›'])
+            : h('span', null, ['📍 ' + e.room])) : null,
           e.speaker ? h('span', null, ['🎤 ' + e.speaker]) : null,
           e.organizers ? h('span', null, ['👥 ' + e.organizers]) : null
         ])
@@ -1819,6 +1875,121 @@
     }))]);
     ds.id = 'is-ds'; view.appendChild(ds);
     view.appendChild(h('div', { class: 'prog-note' }, [t('i_note')]));
+  }
+
+  // ---------------- venue map tab ----------------
+  var MAPX = { day: null, sel: null, mode: 'place' };
+  function openMap(room, dayKey, mode) {
+    MAPX.sel = room ? placeOf(room) : null;
+    if (dayKey) MAPX.day = dayKey;
+    MAPX.mode = mode || 'place';
+    setView('map');
+  }
+  function renderMapView(main) {
+    var view = h('div', { class: 'sv vm-view' });
+    main.appendChild(view);
+    var days = locDays('sydney');
+    if (!days.length) { view.appendChild(h('div', { class: 'empty' }, [t('m_only')])); return; }
+    if (!days.some(function (d) { return d.day === MAPX.day; })) {
+      var now0 = nowInLoc('sydney');
+      var today = days.find(function (d) { return d.date === now0.date; });
+      MAPX.day = (today || days.find(function (d) { return d.day === state.day; }) || days[0]).day;
+    }
+    var day = days.find(function (d) { return d.day === MAPX.day; });
+    var now = nowInLoc('sydney'), isToday = now.date === day.date;
+    function redraw() { main.innerHTML = ''; renderMapView(main); }
+    function live(e) { return isToday && e.start && e.end && e.start <= now.hm && (e.endNextDay || e.end > now.hm); }
+
+    // per-zone tallies for the chosen day
+    var byZone = {}, unknown = 0;
+    day.events.forEach(function (e) {
+      var z = placeOf(e.room);
+      if (!z) { if (e.room) unknown++; return; }
+      (byZone[z] = byZone[z] || []).push(e);
+    });
+    var route = wishDayItems(day), stepOf = {};
+    route.forEach(function (it, i) { var z = placeOf(it.ev.room); if (z) (stepOf[z] = stepOf[z] || []).push(i + 1); });
+
+    view.appendChild(h('div', { class: 's-head' }, [h('h2', null, [t('m_title')]), h('p', { class: 's-desc' }, [t('m_desc')])]));
+    view.appendChild(h('div', { class: 'chips vm-days' }, days.map(function (d) {
+      return h('button', { class: 'chip' + (d.day === MAPX.day ? ' on' : ''), onclick: function () { MAPX.day = d.day; redraw(); } }, [loc(d.label)]);
+    })));
+    view.appendChild(h('div', { class: 'seg' }, [['place', t('m_places')], ['route', t('m_route') + (route.length ? ' ' + route.length : '')]].map(function (o) {
+      return h('button', { class: MAPX.mode === o[0] ? 'on' : '', onclick: function () { MAPX.mode = o[0]; redraw(); } }, [o[1]]);
+    })));
+
+    // level-by-level sketch: rows = levels (top floor first), columns = the three buildings
+    var grid = h('div', { class: 'vm-grid' });
+    grid.appendChild(h('div', { class: 'vm-corner' }));
+    ['T', 'E', 'C'].forEach(function (b) { grid.appendChild(h('div', { class: 'vm-bh vm-b' + b }, [loc(VENUE.blds[b])])); });
+    VENUE.levels.forEach(function (lv) {
+      grid.appendChild(h('div', { class: 'vm-lv' }, [lv === 'G' ? 'G' : 'L' + lv]));
+      ['T', 'E', 'C'].forEach(function (b) {
+        var z = b + lv, name = VENUE.zones[z];
+        if (!name) { grid.appendChild(h('div', { class: 'vm-void' + (lv === '2' ? ' vm-conc' : '') })); return; }
+        var evs = byZone[z] || [], nLive = evs.filter(live).length;
+        var nWish = evs.filter(function (e) { return wish.events[e.id] || route.some(function (it) { return it.ev.id === e.id; }); }).length;
+        var showRoute = MAPX.mode === 'route';
+        grid.appendChild(h('button', {
+          class: 'vm-cell vm-b' + b + (MAPX.sel === z ? ' sel' : '') + (nLive ? ' live' : '') + (lv === '2' ? ' vm-conc' : '') +
+            (showRoute && !stepOf[z] ? ' dim' : '') + (!evs.length ? ' quiet' : ''),
+          onclick: function () { MAPX.sel = MAPX.sel === z ? null : z; MAPX.mode = 'place'; redraw(); }
+        }, [
+          h('span', { class: 'vm-name' }, [name]),
+          h('span', { class: 'vm-meta' }, [
+            showRoute && stepOf[z] ? h('span', { class: 'vm-steps' }, stepOf[z].map(function (n) { return h('i', null, [String(n)]); })) : null,
+            !showRoute && nLive ? h('span', { class: 'vm-live' }, ['● ' + nLive]) : null,
+            !showRoute && evs.length ? h('span', { class: 'vm-n' }, [evs.length + t('m_ev')]) : null,
+            !showRoute && nWish ? h('span', { class: 'vm-w' }, ['⭐' + nWish]) : null
+          ])
+        ]));
+      });
+      if (lv === '2') grid.appendChild(h('div', { class: 'vm-concnote' }, [t('m_conc')]));
+    });
+    view.appendChild(grid);
+
+    var panel = h('div', { class: 'vm-panel' });
+    view.appendChild(panel);
+    function evRow(e, extra) {
+      var isLive = live(e), pinned = !!wish.events[e.id] || route.some(function (it) { return it.ev.id === e.id; });
+      return h('button', { class: 'vm-ev' + (isLive ? ' live' : '') + (isToday && e.end && !e.endNextDay && e.end < now.hm ? ' past' : ''), onclick: function () { openEvent(e, day); } }, [
+        h('span', { class: 'vm-evt' }, [fmtRange(e, day.loc, ' +1') || '—']),
+        h('span', { class: 'vm-evb' }, [
+          h('b', null, [(pinned ? '⭐ ' : '') + loc(e.title)]),
+          h('span', null, [[loc(e.typeName), e.room].filter(Boolean).join(' · ') + (isLive ? ' · ' + t('m_now') : '')]),
+          extra || null
+        ])
+      ]);
+    }
+    if (MAPX.mode === 'route') {
+      if (!route.length) panel.appendChild(h('div', { class: 'empty' }, [t('m_route_empty')]));
+      var prev = null;
+      route.forEach(function (it, i) {
+        var z = placeOf(it.ev.room);
+        if (i > 0) {
+          var mv = (prev && z) ? (prev === z ? t('m_same') : moveHint(prev, z)) : '';
+          if (mv) panel.appendChild(h('div', { class: 'vm-move' }, ['↓ ' + t('m_move') + ': ' + mv]));
+        }
+        var boards = it.papers.map(function (w) { return w.pos; }).filter(Boolean).sort();
+        var extra = it.papers.length ? h('span', { class: 'vm-boards' }, [t('m_posters') + ' ' + it.papers.length + (boards.length ? ' · ' + boards.join(', ') : '')]) : null;
+        var row = evRow(it.ev, extra);
+        row.insertBefore(h('i', { class: 'vm-num' }, [String(i + 1)]), row.firstChild);
+        panel.appendChild(row);
+        if (z) prev = z;
+      });
+    } else if (MAPX.sel) {
+      var evs = (byZone[MAPX.sel] || []).slice().sort(function (a, b) { return (a.start || '').localeCompare(b.start || ''); });
+      panel.appendChild(h('div', { class: 'vm-ph' }, [loc(VENUE.blds[MAPX.sel[0]]) + ' · ' + (MAPX.sel[1] === 'G' ? 'G' : 'L' + MAPX.sel[1]) + ' · ' + VENUE.zones[MAPX.sel]]));
+      if (!evs.length) panel.appendChild(h('div', { class: 'empty' }, [t('m_none')]));
+      evs.forEach(function (e) { panel.appendChild(evRow(e)); });
+    } else {
+      var liveAll = day.events.filter(function (e) { return live(e) && placeOf(e.room); });
+      if (liveAll.length) {
+        panel.appendChild(h('div', { class: 'vm-ph' }, ['● ' + t('m_now')]));
+        liveAll.forEach(function (e) { panel.appendChild(evRow(e)); });
+      } else panel.appendChild(h('div', { class: 'prog-note' }, [t('m_pick')]));
+    }
+    view.appendChild(h('div', { class: 'prog-note' }, [t('m_note')]));
   }
 
   function renderFooter() {
