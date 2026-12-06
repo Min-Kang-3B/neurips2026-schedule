@@ -740,7 +740,8 @@
 
   // Sessions NeurIPS normally records. After one ends we point to its official page, where registered
   // attendees sign in to watch the on-demand replay. We never host recordings ourselves.
-  var REPLAY_TYPES = { 'oral-session': 1, 'invited-talk': 1, tutorial: 1, workshop: 1, talk: 1, 'test-of-time': 1, award: 1, 'town-hall': 1, remarks: 1, competition: 1 };
+  var REPLAY_TYPES = { 'oral-session': 1, 'invited-talk': 1, tutorial: 1, workshop: 1, talk: 1, 'test-of-time': 1, award: 1, 'town-hall': 1, remarks: 1, competition: 1,
+    'expo-talk-panel': 1, 'expo-workshop': 1, 'creative-ai': 1, 'affinity-event': 1, 'reproducibility-track': 1, session: 1 };
   function replayUrl(e, day) {
     if (!REPLAY_TYPES[e.type] || !e.end) return '';
     var now = nowInLoc(day.loc);
