@@ -632,3 +632,7 @@ footer a { color: var(--text2); }
   .vm-cell { padding: 5px 5px; min-height: 54px; } .vm-name { font-size: 10.5px; } .vm-bh { font-size: 10.5px; padding: 5px 2px; }
   .vm-evt { min-width: 78px; font-size: 11px; }
 }
+
+.vm-fac { font-size: 12px; line-height: 1.2; letter-spacing: 1px; }
+.vm-facs { display: flex; flex-direction: column; gap: 3px; font-size: 13px; padding: 8px 10px; border-radius: 10px; background: var(--surface2); }
+.vm-links a.chip { text-decoration: none; }

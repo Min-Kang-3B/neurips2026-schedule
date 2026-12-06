@@ -41,7 +41,8 @@
       m_places: '장소별 일정', m_route: '⭐ 내 동선', m_pick: '위 약도에서 장소를 누르세요.', m_now: '지금 진행 중', m_none: '이 날 이 장소에는 일정이 없습니다.',
       m_route_empty: '이 날 위시리스트가 비어 있습니다. 일정이나 논문을 길게 눌러 추가하세요.', m_move: '이동', m_same: '같은 장소',
       m_conc: '↔ L2 연결통로 (Pedestrian Concourse): 세 건물 사이는 이 층으로 이동', m_only: '지도는 시드니 행사장만 지원합니다.',
-      m_note: '안내판을 바탕으로 직접 그린 층별 약도입니다. 방의 실제 위치·거리는 반영하지 않았고, 포스터 보드의 홀 안 위치는 현장 안내를 확인하세요.',
+      m_note: 'ICC 안내판·공식 지도를 바탕으로 직접 그린 층별 약도입니다. 편의시설은 NeurIPS 현장 안내 기준입니다. 방의 실제 위치·거리는 반영하지 않았고, 포스터 보드의 홀 안 위치는 현장 안내를 확인하세요.',
+      m_l_pdf: 'ICC 공식 층별 지도 (PDF)', m_l_360: 'ICC 360° 둘러보기', m_l_nips: 'NeurIPS 현장 안내',
       m_open: '🗺 지도에서 보기', m_route_btn: '🗺 동선 지도', m_ev: '개', m_posters: '포스터', m_unknown: '장소 미확인',
       i_title: '리뷰·포스터 인사이트', i_desc: '본회의 논문 {n}편의 공개 OpenReview 점수(1–6)와 포스터 {m}편의 AI 요약을 모았습니다.',
       i_note: '점수는 최종(리버틀 후) 리뷰 기준입니다. 같은 기관의 다른 표기는 따로 셉니다. 데이터셋은 포스터 AI 요약에서 추출해 누락·오류가 있을 수 있습니다.',
@@ -108,7 +109,8 @@
       m_places: 'By place', m_route: '⭐ My route', m_pick: 'Tap a place on the map above.', m_now: 'On now', m_none: 'Nothing scheduled here on this day.',
       m_route_empty: 'Your wishlist is empty for this day. Long-press a session or paper to add it.', m_move: 'Move', m_same: 'same place',
       m_conc: '↔ Level 2 Pedestrian Concourse: walk between the buildings on this level', m_only: 'The map covers the Sydney venue only.',
-      m_note: 'A level-by-level sketch drawn from the venue signage. It does not show exact room positions or distances; check on-site signs for poster board positions inside the halls.',
+      m_note: 'A level-by-level sketch drawn from the ICC Sydney signage and official map; facilities are from the NeurIPS on-site page. It does not show exact room positions or distances; check on-site signs for poster board positions inside the halls.',
+      m_l_pdf: 'Official ICC level map (PDF)', m_l_360: 'ICC 360° tour', m_l_nips: 'NeurIPS on-site info',
       m_open: '🗺 Show on map', m_route_btn: '🗺 Route map', m_ev: '', m_posters: 'Posters', m_unknown: 'place unknown',
       i_title: 'Review & poster insights', i_desc: 'Public OpenReview scores (1–6) for {n} main-track papers and AI summaries of {m} posters.',
       i_note: 'Scores are final (post-rebuttal) reviews. Institution name variants are counted separately. Datasets come from AI poster summaries and may be incomplete.',
@@ -274,15 +276,29 @@
   // ---------------- venue model: ICC Sydney (three buildings joined by the Level 2 concourse) ----------------
   var VENUE = {
     blds: {
-      T: { ko: 'TikTok 엔터테인먼트 센터', en: 'TikTok Entertainment Centre', short: 'TikTok' },
+      T: { ko: 'TikTok 엔터테인먼트 센터 · 남쪽', en: 'TikTok Entertainment Centre · south', short: 'TikTok' },
       E: { ko: '전시장 (Exhibition Centre)', en: 'Exhibition Centre', short: 'Exhibition' },
-      C: { ko: '컨벤션 센터 (Convention Centre)', en: 'Convention Centre', short: 'Convention' }
+      C: { ko: '컨벤션 센터 (Convention) · 북쪽', en: 'Convention Centre · north', short: 'Convention' }
     },
     levels: ['6', '5', '4', '3', '2', '1', 'G'],
     zones: {
       T6: 'Doors 11–16', T4: 'Doors 5–10 · Function Room 2', T3: 'Function Room 1', T2: 'Doors 1–4', TG: 'Theatre Entry',
       E5: 'Meeting Rooms E5.1–E5.10', E4: 'Halls 5–7 · Event Deck', E3: 'Meeting Rooms E3.1–E3.10', E2: 'Concourse · Service Desk', E1: 'Halls 1–4 (Posters)',
       C5: 'Grand Ballroom', C4: 'C4.1–C4.11', C3: 'C3.1–C3.6 · Cockle Bay', C2: 'Pyrmont Theatre · Parkside · Darling Harbour Theatre · C2.1–C2.6', CG: 'Main Entrance · Service Desk'
+    },
+    order: ['C', 'E', 'T'],   // north (Cockle Bay) -> south (Central / Chinatown), as on ICC Sydney's own map
+    // on-site facilities from neurips.cc "Sydney At The Conference" (checked 2026-12-06)
+    fac: {
+      CG: [['🪪', '메인 등록 데스크·분실물 (Ceremonial Entrance 옆)', 'Main registration & lost-and-found (by the Ceremonial Entrance)'], ['🧳', '짐 보관 (등록 데스크 오른쪽)', 'Luggage check (right of registration)'],
+           ['🩹', '응급 처치 (카페 옆 복도)', 'First aid (corridor next to the café)'], ['🤫', '조용한 방 (ICC 상설)', 'Quiet room (ICC permanent)']],
+      C2: [['☕', '쉬는 시간 간식·커피 (Parkside 앞)', 'Break catering (Parkside pre-function)'], ['🚻', '성중립 화장실 (The Gallery 근처)', 'Gender-neutral restroom (near The Gallery)']],
+      C4: [['🚻', '성중립 화장실 (C4.1–4.3 근처)', 'Gender-neutral restroom (near C4.1–4.3)']],
+      E1: [['☕', '쉬는 시간 간식·커피 (Hall 1·2 뒤쪽)', 'Break catering (rear of Halls 1 & 2)']],
+      E2: [['🪪', '보조 등록 데스크 (Desk 2)', 'Satellite registration (Desk 2)'], ['🖼', '인쇄 포스터 수령 (Desk 4)', 'Printed poster pickup (Desk 4)'], ['🚻', '성중립 화장실 (Desk 4 옆)', 'Gender-neutral restroom (by Desk 4)']],
+      E3: [['🧳', '짐 보관 (Room 3.7, 로비)', 'Luggage check (Room 3.7, foyer)'], ['🕌', '기도실 (남 E3.2 · 여 E3.3)', 'Prayer rooms (men E3.2 · women E3.3)'], ['🤫', '조용한 방 (E3.4)', 'Quiet room (E3.4)'], ['🚻', '성중립 화장실 (E3.8 근처)', 'Gender-neutral restroom (near E3.8)']],
+      E4: [['🏢', '기업 전시 (Hall 5–7)', 'Exhibition / Expo (Halls 5–7)']],
+      E5: [['🤫', '조용한 방 (E5.1)', 'Quiet room (E5.1)']],
+      T2: [['🚻', '성중립 화장실 (Door 3 근처)', 'Gender-neutral restroom (near Door 3)']]
     }
   };
   // room name (as neurips.cc prints it) -> zone id like "C3"; null for other venues / unknown rooms
@@ -1921,10 +1937,10 @@
     // level-by-level sketch: rows = levels (top floor first), columns = the three buildings
     var grid = h('div', { class: 'vm-grid' });
     grid.appendChild(h('div', { class: 'vm-corner' }));
-    ['T', 'E', 'C'].forEach(function (b) { grid.appendChild(h('div', { class: 'vm-bh vm-b' + b }, [loc(VENUE.blds[b])])); });
+    VENUE.order.forEach(function (b) { grid.appendChild(h('div', { class: 'vm-bh vm-b' + b }, [loc(VENUE.blds[b])])); });
     VENUE.levels.forEach(function (lv) {
       grid.appendChild(h('div', { class: 'vm-lv' }, [lv === 'G' ? 'G' : 'L' + lv]));
-      ['T', 'E', 'C'].forEach(function (b) {
+      VENUE.order.forEach(function (b) {
         var z = b + lv, name = VENUE.zones[z];
         if (!name) { grid.appendChild(h('div', { class: 'vm-void' + (lv === '2' ? ' vm-conc' : '') })); return; }
         var evs = byZone[z] || [], nLive = evs.filter(live).length;
@@ -1936,6 +1952,7 @@
           onclick: function () { MAPX.sel = MAPX.sel === z ? null : z; MAPX.mode = 'place'; redraw(); }
         }, [
           h('span', { class: 'vm-name' }, [name]),
+          VENUE.fac[z] ? h('span', { class: 'vm-fac' }, [VENUE.fac[z].map(function (f) { return f[0]; }).join(' ')]) : null,
           h('span', { class: 'vm-meta' }, [
             showRoute && stepOf[z] ? h('span', { class: 'vm-steps' }, stepOf[z].map(function (n) { return h('i', null, [String(n)]); })) : null,
             !showRoute && nLive ? h('span', { class: 'vm-live' }, ['● ' + nLive]) : null,
@@ -1980,6 +1997,9 @@
     } else if (MAPX.sel) {
       var evs = (byZone[MAPX.sel] || []).slice().sort(function (a, b) { return (a.start || '').localeCompare(b.start || ''); });
       panel.appendChild(h('div', { class: 'vm-ph' }, [loc(VENUE.blds[MAPX.sel[0]]) + ' · ' + (MAPX.sel[1] === 'G' ? 'G' : 'L' + MAPX.sel[1]) + ' · ' + VENUE.zones[MAPX.sel]]));
+      if (VENUE.fac[MAPX.sel]) panel.appendChild(h('div', { class: 'vm-facs' }, VENUE.fac[MAPX.sel].map(function (f) {
+        return h('span', null, [f[0] + ' ' + (state.lang === 'ko' ? f[1] : f[2])]);
+      })));
       if (!evs.length) panel.appendChild(h('div', { class: 'empty' }, [t('m_none')]));
       evs.forEach(function (e) { panel.appendChild(evRow(e)); });
     } else {
@@ -1989,6 +2009,11 @@
         liveAll.forEach(function (e) { panel.appendChild(evRow(e)); });
       } else panel.appendChild(h('div', { class: 'prog-note' }, [t('m_pick')]));
     }
+    view.appendChild(h('div', { class: 'chips vm-links' }, [
+      ['https://iccsydney.com.au/wp-content/uploads/2025/11/251114-ICCS-Navigational-Map.pdf', t('m_l_pdf')],
+      ['https://iccsydney.com.au/360-interactive-tour/', t('m_l_360')],
+      ['https://neurips.cc/Conferences/2026/Sydney-AtTheConference', t('m_l_nips')]
+    ].map(function (l) { return h('a', { class: 'chip', href: l[0], target: '_blank', rel: 'noopener' }, [l[1] + ' ↗']); })));
     view.appendChild(h('div', { class: 'prog-note' }, [t('m_note')]));
   }
 
