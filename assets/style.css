@@ -295,8 +295,12 @@ a:hover { text-decoration: underline; }
 .paper > button:hover { background: var(--surface2); }
 .paper .pt { font-size: 14px; font-weight: 600; line-height: 1.42; letter-spacing: -.01em; }
 .paper .pa { font-size: 12.5px; color: var(--text2); margin-top: 3px; }
-.paper .ptags { display: flex; gap: 6px; margin-bottom: 4px; }
-.ptag { font-size: 11px; font-weight: 700; color: var(--text3); background: var(--surface2); border-radius: 6px; padding: 1px 7px; font-variant-numeric: tabular-nums; }
+.paper .ptags { display: flex; flex-wrap: wrap; gap: 5px 6px; margin-bottom: 4px; }
+.ptag {
+  font-size: 11px; font-weight: 700; color: var(--text3); background: var(--surface2); border-radius: 6px;
+  padding: 1px 7px; font-variant-numeric: tabular-nums;
+  white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+}
 .ptag.oraltime { color: var(--c-oral); background: color-mix(in srgb, var(--c-oral) 12%, transparent); }
 .ptag.ptag-oral { color: #fff; background: var(--c-oral); }
 .ptag.ptag-spot { color: #fff; background: var(--c-workshop); }

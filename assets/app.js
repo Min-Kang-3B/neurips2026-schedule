@@ -1652,7 +1652,11 @@
       tags.push(h('span', { class: 'ptag ' + tcls }, [tlabel]));
     }
     if (p.time) tags.push(h('span', { class: 'ptag oraltime' }, [p.time]));
-    if (p.psess) tags.push(h('span', { class: 'ptag' }, ['📌 ' + p.psess.replace(/^(Sydney|Atlanta|Paris) /, '')]));
+    if (p.psess) {
+      var ps = p.psess.replace(/^(Sydney|Atlanta|Paris) /, ''), psm = ps.match(/^Poster Session (\d+)$/);
+      if (psm) ps = (state.lang === 'ko' ? '포스터 ' : 'Poster ') + psm[1];
+      tags.push(h('span', { class: 'ptag', title: p.psess }, ['📌 ' + ps]));
+    }
     if (p.pos) tags.push(h('span', { class: 'ptag' }, [p.pos]));
     if (p.rv != null) tags.push(h('span', { class: 'ptag ptag-rv', title: t('ins_rating') }, ['★ ' + Number(p.rv).toFixed(1)]));
     if (p.pz) tags.push(h('span', { class: 'ptag ptag-pz', title: t('ins_poster') }, ['🖼']));
