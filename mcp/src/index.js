@@ -21,7 +21,8 @@ const INSTRUCTIONS = `Unofficial NeurIPS 2026 schedule (Sydney main venue Dec 6-
 - Use search_papers to find papers (keyword or semantic), get_paper for the abstract, get_schedule / search_events for sessions, talks, workshops.
 - Times are local to each venue; the user is usually in Korea (KST = UTC+9). Korean titles (title_ko) are machine translations.
 - The default venue is Sydney; only include Atlanta/Paris when the user asks.
-- Wishlist tools edit the user's personal wishlist, which syncs to their schedule site. Confirm before removing items.`;
+- Wishlist tools edit the user's personal wishlist, which syncs to their schedule site. Confirm before removing items.
+- set_note writes the user's own note on a paper or event; it shows on their site and in their daily brief. Read notes back with get_wishlist. Replacing a note overwrites what they wrote, so use append when adding to one.`;
 
 // ---------------- helpers ----------------
 function cors(req, env) {
@@ -109,11 +110,11 @@ async function papersById(env, ids) {
 async function loadWish(env, code) {
   const r = await env.DB.prepare('SELECT doc, updated FROM wish WHERE code = ?').bind(code).first();
   const doc = r ? JSON.parse(r.doc) : {};
-  return { events: doc.events || {}, papers: doc.papers || {}, updated: r ? r.updated : 0 };
+  return { events: doc.events || {}, papers: doc.papers || {}, notes: doc.notes || {}, updated: r ? r.updated : 0 };
 }
 async function saveWish(env, code, w) {
   const updated = Date.now();
-  const doc = JSON.stringify({ events: w.events, papers: w.papers });
+  const doc = JSON.stringify({ events: w.events, papers: w.papers, notes: w.notes || {} });
   if (doc.length > 400000) throw new Error('wishlist too large');
   await env.DB.prepare('INSERT INTO wish (code, doc, updated) VALUES (?, ?, ?) ON CONFLICT(code) DO UPDATE SET doc = excluded.doc, updated = excluded.updated')
     .bind(code, doc, updated).run();
@@ -122,6 +123,11 @@ async function saveWish(env, code, w) {
 function validWishDoc(d) {
   if (!d || typeof d !== 'object' || typeof d.events !== 'object' || typeof d.papers !== 'object') return false;
   if (Object.keys(d.events).length + Object.keys(d.papers).length > 3000) return false;
+  if (d.notes !== undefined) {
+    if (!d.notes || typeof d.notes !== 'object') return false;
+    if (Object.keys(d.notes).length > 3000) return false;
+    if (!Object.values(d.notes).every(v => typeof v === 'string' && v.length <= 4000)) return false;
+  }
   return Object.values(d.papers).every(v => v && typeof v === 'object');
 }
 
@@ -307,6 +313,22 @@ const WISH_TOOLS = [
       }
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }
+  },
+  {
+    name: 'set_note',
+    title: 'Write a note',
+    description: 'Write (or replace) the user\'s personal note on one paper or event. The note shows up on their schedule site and in their daily brief. Pass an empty text to delete the note. Writing a note also pins the item. Read existing notes with get_wishlist.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        paper_id: { type: 'string', description: 'The paper to annotate (either this or event_id)' },
+        event_id: { type: 'string', description: 'The event to annotate (either this or paper_id)' },
+        text: { type: 'string', description: 'The note text, up to 2000 characters. Empty string deletes it.' },
+        append: { type: 'boolean', description: 'Add to the existing note on a new line instead of replacing it' }
+      },
+      required: ['text']
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
   }
 ];
 
@@ -388,7 +410,7 @@ async function callTool(name, args, ctx) {
         if (!evs[sid]) return;
         items[sid] = items[sid] || { event: evs[sid], pinned: false, papers: [] };
         const p = papers[pid] || { id: pid, en: wish.papers[pid].en, ko: wish.papers[pid].ko, pos: wish.papers[pid].pos };
-        items[sid].papers.push({ id: pid, title: p.en, title_ko: p.ko, tag: p.tag || null, poster_board: p.pos || null });
+        items[sid].papers.push({ id: pid, title: p.en, title_ko: p.ko, tag: p.tag || null, poster_board: p.pos || null, note: wish.notes['p' + pid] || undefined });
       });
       const list = Object.values(items).filter(it => venues.includes(it.event.venue))
         .sort((a, b) => (a.event.date + a.event.start).localeCompare(b.event.date + b.event.start));
@@ -400,7 +422,7 @@ async function callTool(name, args, ctx) {
       }
       return {
         count: list.length, updated: wish.updated ? new Date(wish.updated).toISOString() : null,
-        items: list.map(it => ({ ...sessionOf(it.event, env), pinned_event: it.pinned, papers: it.papers })),
+        items: list.map(it => ({ ...sessionOf(it.event, env), pinned_event: it.pinned, note: wish.notes['e' + it.event.id] || undefined, papers: it.papers })),
         conflicts: conflicts.map(([a, b]) => ({ a, b }))
       };
     }
@@ -432,6 +454,31 @@ async function callTool(name, args, ctx) {
       await saveWish(env, code, wish);
       return { [add ? 'added' : 'removed']: { papers: done.papers, events: done.events }, not_found: done.not_found,
         total: Object.keys(wish.events).length + Object.keys(wish.papers).length };
+    }
+    case 'set_note': {
+      if (!wish) throw new Error('no wishlist: connect with the URL that includes your sync code');
+      const pid = args.paper_id ? String(args.paper_id) : '', eid = args.event_id ? String(args.event_id) : '';
+      if (!!pid === !!eid) throw new Error('give exactly one of paper_id or event_id');
+      const key = pid ? 'p' + pid : 'e' + eid;
+      let title = '';
+      if (pid) {
+        const p = (await papersById(env, [pid]))[pid];
+        if (!p && !wish.papers[pid]) throw new Error('paper not found');
+        title = p ? p.en : (wish.papers[pid].en || pid);
+        if (p) wish.papers[pid] = wish.papers[pid] || { s: p.sid, en: p.en, ko: p.ko, pos: p.pos || undefined };
+      } else {
+        const e = (await eventsById(env, [eid]))[eid];
+        if (!e) throw new Error('event not found');
+        title = e.en;
+        wish.events[eid] = 1;
+      }
+      const old = wish.notes[key] || '';
+      let text = String(args.text == null ? '' : args.text);
+      if (args.append && old && text.trim()) text = old + '\n' + text;
+      text = text.replace(/\s+$/, '').slice(0, 2000);
+      if (text) wish.notes[key] = text; else delete wish.notes[key];
+      await saveWish(env, code, wish);
+      return { ok: true, target: pid ? { paper_id: pid, title } : { event_id: eid, title }, note: text || null, deleted: !text, notes_total: Object.keys(wish.notes).length };
     }
   }
   throw new Error('unknown tool: ' + name);
@@ -503,6 +550,8 @@ async function handleWishApi(req, env, code) {
     let d;
     try { d = JSON.parse(text); } catch (e) { return json({ error: 'bad json' }, 400, h); }
     if (!validWishDoc(d)) return json({ error: 'bad wishlist' }, 400, h);
+    // a site version older than notes sends no `notes` key: keep the stored ones instead of wiping them
+    if (d.notes === undefined) d.notes = (await loadWish(env, code)).notes;
     const updated = await saveWish(env, code, d);
     return json({ ok: true, updated }, 200, h);
   }

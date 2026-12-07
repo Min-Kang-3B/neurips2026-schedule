@@ -37,6 +37,9 @@
       view_schedule: '📅 일정', view_search: '🔍 논문 검색',
       view_insights: '📊 인사이트',
       view_brief: '📋 브리프',
+      nt_title: '📝 내 메모', nt_ph: '여기 적은 메모는 자동 저장되고 기기 간에 동기화됩니다.',
+      nt_saved: '✓ 저장됨', nt_del: '메모 지우기', nt_add: '📝 메모', nt_notes: '메모',
+      nt_pinned: '메모를 적으면 위시리스트에도 담깁니다.', nt_only: '📝 메모만 보기',
       b_hint: '내일 일정을 미리 보는 페이지입니다. 인쇄 버튼으로 PDF로 저장할 수 있습니다.',
       b_today: '오늘', b_tomorrow: '내일', b_none: '이 개최지에는 일정이 없습니다',
       b_sessions: '내 일정', b_papers: '핀한 논문', b_first: '첫 일정', b_last: '마지막 종료',
@@ -116,6 +119,9 @@
       view_schedule: '📅 Schedule', view_search: '🔍 Paper search',
       view_insights: '📊 Insights',
       view_brief: '📋 Brief',
+      nt_title: '📝 My note', nt_ph: 'Saves itself as you type, and syncs across your devices.',
+      nt_saved: '✓ Saved', nt_del: 'Clear note', nt_add: '📝 Note', nt_notes: 'Notes',
+      nt_pinned: 'Writing a note also pins the item to your wishlist.', nt_only: '📝 With notes',
       b_hint: 'A one-page look at tomorrow before it starts. Use Print to save it as a PDF.',
       b_today: 'Today', b_tomorrow: 'Tomorrow', b_none: 'No days at this venue',
       b_sessions: 'My events', b_papers: 'Pinned papers', b_first: 'Starts', b_last: 'Ends',
@@ -200,11 +206,25 @@
   function papersRef(e) { return e.papersRef || e.id; }
 
   // ---------------- wishlist store ----------------
-  var wish = { events: {}, papers: {} };
+  var wish = { events: {}, papers: {}, notes: {} };
   try { wish = JSON.parse(localStorage.getItem('nips_wish')) || wish; } catch (e) { /* fresh */ }
   wish.events = wish.events || {};
   wish.papers = wish.papers || {};
+  wish.notes = wish.notes || {};
   function saveWish() { localStorage.setItem('nips_wish', JSON.stringify(wish)); schedulePush(); }
+
+  // ---------------- notes (ride along with the wishlist, so they sync the same way) ----------------
+  var NOTE_MAX = 2000;
+  function getNote(kind, id) { return (wish.notes || {})[kind + id] || ''; }
+  function setNote(kind, id, txt) {
+    txt = (txt || '').replace(/\s+$/, '').slice(0, NOTE_MAX);
+    var k = kind + id;
+    if (txt === ((wish.notes || {})[k] || '')) return false;
+    if (txt) wish.notes[k] = txt; else delete wish.notes[k];
+    saveWish();
+    return true;
+  }
+  function noteCount() { return Object.keys(wish.notes || {}).length; }
 
   // ---------------- wishlist sync (MCP server's /api/wish/<code>) ----------------
   // the server copy wins on pull; local edits are pushed right away (dirty flag survives offline)
@@ -222,7 +242,7 @@
     if (sync.err && !document.querySelector('.overlay') && document.querySelector('.syncbox')) render();
   }
   var pushTimer = null;
-  function wishDoc() { return JSON.stringify({ events: wish.events, papers: wish.papers }); }
+  function wishDoc() { return JSON.stringify({ events: wish.events, papers: wish.papers, notes: wish.notes }); }
   function syncUrl() { return SYNC_API + '/api/wish/' + sync.code; }
   function markSynced() { var was = sync.err; sync.last = Date.now(); sync.err = false; sync.fails = 0; sync.why = ''; localStorage.setItem('nips_sync_last', String(sync.last)); if (was && !document.querySelector('.overlay')) render(); }
   function schedulePush() {
@@ -242,7 +262,7 @@
     return fetch(syncUrl(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) {
         markSynced();
-        var next = { events: d.events || {}, papers: d.papers || {} };
+        var next = { events: d.events || {}, papers: d.papers || {}, notes: d.notes || {} };
         if (JSON.stringify(next) === wishDoc()) return;
         wish = next;
         localStorage.setItem('nips_wish', wishDoc());
@@ -257,6 +277,10 @@
         // first link on this device: union of server and local copies
         Object.keys(d.events || {}).forEach(function (k) { wish.events[k] = d.events[k]; });
         Object.keys(d.papers || {}).forEach(function (k) { if (!wish.papers[k]) wish.papers[k] = d.papers[k]; });
+        Object.keys(d.notes || {}).forEach(function (k) {
+          if (!wish.notes[k]) wish.notes[k] = d.notes[k];
+          else if (wish.notes[k] !== d.notes[k]) wish.notes[k] = wish.notes[k] + '\n— — —\n' + d.notes[k];   // keep both sides on first link
+        });
         localStorage.setItem('nips_wish', wishDoc());
         return pushWish();
       });
@@ -809,6 +833,42 @@
     if (PUBLIC_MIRROR) return '';
     return (REPLAY.events || {})[e.id] || REPLAY.folder || '';
   }
+  // note editor: autosaves while typing; writing the first note also pins the item
+  function noteEditor(kind, id, pin, onChange) {
+    var has = !!getNote(kind, id);
+    var sec = h('details', has ? { class: 'msec nt-sec', open: '' } : { class: 'msec nt-sec' });
+    var saved = h('span', { class: 'nt-saved' }, ['']);
+    sec.appendChild(h('summary', null, [t('nt_title'), saved]));
+    var ta = h('textarea', { class: 'nt-ta', rows: '3', placeholder: t('nt_ph'), maxlength: String(NOTE_MAX) });
+    ta.value = getNote(kind, id);
+    var timer = null;
+    function flush() {
+      clearTimeout(timer); timer = null;
+      var txt = ta.value, had = !!getNote(kind, id);
+      if (!setNote(kind, id, txt)) return;
+      if (txt.trim() && !had && pin) pin();
+      saved.textContent = t('nt_saved');
+      setTimeout(function () { saved.textContent = ''; }, 1600);
+      if (onChange) onChange(getNote(kind, id));
+    }
+    ta.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(flush, 700); });
+    ta.addEventListener('blur', flush);
+    ta.addEventListener('keydown', function (ev) { ev.stopPropagation(); });   // Esc / shortcuts stay inside the box
+    sec.appendChild(ta);
+    sec.appendChild(h('div', { class: 'nt-row' }, [
+      h('span', { class: 'nt-hint' }, [t('nt_pinned')]),
+      h('button', { class: 'nt-del', onclick: function () { ta.value = ''; flush(); } }, [t('nt_del')])
+    ]));
+    sec._flush = flush;
+    return sec;
+  }
+  function notePreview(kind, id) {
+    var n = getNote(kind, id);
+    if (!n) return null;
+    var one = n.replace(/\s+/g, ' ');
+    return h('div', { class: 'card-note' }, ['📝 ' + (one.length > 90 ? one.slice(0, 90) + '…' : one)]);
+  }
+
   function renderCard(e, day, ctxLabel) {
     var g = TYPE_GROUP[e.type] || 'ops';
     var color = GROUP_COLOR[g];
@@ -826,7 +886,8 @@
         title: t('wish_hint'), onclick: onOpen
       }, [
         h('h3', null, [loc(e.title)]),
-        h('span', { class: 'times' }, [times])
+        h('span', { class: 'times' }, [times]),
+        notePreview('e', e.id)
       ]);
     } else {
       var subs = [];
@@ -850,6 +911,7 @@
         e.nPapers ? h('div', { class: 'npapers' }, [
           state.lang === 'ko' ? '발표 ' + e.nPapers + '편' : e.nPapers + ' papers'
         ]) : null,
+        notePreview('e', e.id),
         ctxLabel ? h('div', { class: 'ctx' }, [ctxLabel]) : null
       ]);
     }
@@ -1239,7 +1301,12 @@
   function openEvent(e, day) {
     var det = DETAILS[e.id] || {};
     var overlay = h('div', { class: 'overlay', onclick: function (ev) { if (ev.target === overlay) close(); } });
-    function close() { overlay.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', onKey); }
+    var noteSec = null, noteDirty = false;
+    function close() {
+      if (noteSec && noteSec._flush) noteSec._flush();
+      overlay.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', onKey);
+      if (noteDirty && !document.querySelector('.overlay')) { var y = window.scrollY; render(); window.scrollTo(0, y); }
+    }
     function onKey(ev) { if (ev.key === 'Escape') close(); }
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
@@ -1267,6 +1334,10 @@
     ]);
 
     var body = h('div', { class: 'modal-body' });
+
+    // my note (first, so it is reachable even in a session with hundreds of papers)
+    noteSec = noteEditor('e', e.id, function () { wish.events[e.id] = 1; saveWish(); }, function () { noteDirty = true; });
+    body.appendChild(noteSec);
 
     // abstract / description
     if (det.abs) {
@@ -1630,6 +1701,14 @@
           item.appendChild(bodyEl);
           typeset(bodyEl);
           if (p.ins && p.id) renderInsight(p, bodyEl);
+          if (p.id) bodyEl.appendChild(noteEditor('p', p.id, function () {
+            if (!wish.papers[p.id]) { togglePaperPin(p, opts.sid); item.classList.add('pinned'); }
+          }, function () {
+            var prev = item.querySelector('.card-note');
+            if (prev) prev.remove();
+            var np = notePreview('p', p.id);
+            if (np) btn.appendChild(np);
+          }));
         } else if (bodyEl) bodyEl.style.display = expanded ? '' : 'none';
       }
     }, [
@@ -1637,6 +1716,7 @@
       h('div', { class: 'pt' }, [title]),
       p.authors ? h('div', { class: 'pa' }, [p.authors]) : null,
       p.inst ? h('div', { class: 'pi' }, ['🏛 ' + p.inst]) : null,
+      p.id ? notePreview('p', p.id) : null,
       opts.ctx ? h('div', { class: 'ctx' }, [opts.ctx]) : null
     ]);
     if (p.id) {
@@ -2206,6 +2286,9 @@
     var timed = items.filter(function (it) { return it.ev.start; });
     var lastEnd = '';
     timed.forEach(function (it) { if (it.ev.end && !it.ev.endNextDay && it.ev.end > lastEnd) lastEnd = it.ev.end; });
+    var nNotes = items.reduce(function (a, it) {
+      return a + (getNote('e', it.ev.id) ? 1 : 0) + it.papers.filter(function (w) { return getNote('p', w.id); }).length;
+    }, 0);
 
     // ---- header + numbers
     view.appendChild(h('div', { class: 'bf-head' }, [
@@ -2216,6 +2299,7 @@
       h('div', { class: 'bf-stats' }, [
         ['⭐', String(items.length), t('b_sessions')],
         ['📄', String(nPapers), t('b_papers')],
+        nNotes ? ['📝', String(nNotes), t('nt_notes')] : null,
         timed.length ? ['⏰', fmtT(timed[0].ev.start, day.loc), t('b_first')] : null,
         lastEnd ? ['🏁', fmtT(lastEnd, day.loc), t('b_last')] : null
       ].filter(Boolean).map(function (s) {
@@ -2232,10 +2316,12 @@
         L.push('');
         L.push((fmtRange(it.ev, day.loc, '+1') || t('b_untimed')) + '  ' + loc(it.ev.title) +
           (it.ev.room ? '  @ ' + roomWithFloor(it.ev.room) : ''));
+        if (getNote('e', it.ev.id)) L.push('   📝 ' + getNote('e', it.ev.id).replace(/\n/g, '\n      '));
         it.papers.slice().sort(function (a, b) { return (a.time || a.pos || '').localeCompare(b.time || b.pos || ''); })
           .forEach(function (w) {
             L.push('   · ' + (w.pos ? '[' + w.pos + '] ' : '') + (w.time ? w.time + ' ' : '') +
               ((state.lang === 'ko' && w.ko) ? w.ko : (w.en || '')));
+            if (getNote('p', w.id)) L.push('      📝 ' + getNote('p', w.id).replace(/\n/g, '\n         '));
           });
       });
       return L.join('\n');
@@ -2294,10 +2380,14 @@
           h('div', { class: 'bf-meta' }, [loc(e.typeName) + (e.room ? ' · ' + roomWithFloor(e.room) : '')]),
           (e.posterLoc && e.posterLoc.length) ? h('div', { class: 'bf-meta' }, ['📍 ' + e.posterLoc.join(' / ')]) : null,
           mv ? h('div', { class: 'bf-move' }, ['🚶 ' + t('b_move') + ': ' + mv]) : null,
+          getNote('e', e.id) ? h('div', { class: 'bf-note' }, ['📝 ' + getNote('e', e.id)]) : null,
           papers.length ? h('ul', { class: 'bf-papers' }, papers.map(function (w) {
             return h('li', null, [
               (w.pos || w.time) ? h('span', { class: 'bf-pos' }, [[w.time, w.pos].filter(Boolean).join(' · ')]) : null,
-              h('span', null, [(state.lang === 'ko' && w.ko) ? w.ko : (w.en || w.id)])
+              h('span', null, [
+                h('span', null, [(state.lang === 'ko' && w.ko) ? w.ko : (w.en || w.id)]),
+                getNote('p', w.id) ? h('div', { class: 'bf-note' }, ['📝 ' + getNote('p', w.id)]) : null
+              ])
             ]);
           })) : null,
           (state.loc === 'sydney' && e.room) ? h('button', {
